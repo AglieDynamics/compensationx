@@ -153,6 +153,9 @@
 .cps .nav-links a:hover {
   color: #fff;
 }
+.cps .nav-links a.active {
+  color: var(--cyan);
+}
 .cps .nav-cta {
   background: var(--grad);
   color: #fff !important;
@@ -963,6 +966,57 @@
   color: var(--cyan);
   border-top-color: var(--line-dark);
 }
+
+/* survey enrolment banner — links the ecosystem section to /survey */
+.cps .enroll-banner {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 28px;
+  border-radius: var(--radius);
+  background: var(--navy-900);
+  color: #fff;
+  box-shadow: 0 14px 40px rgba(26, 99, 232, 0.2);
+  transition: box-shadow 0.25s;
+}
+.cps .enroll-banner:hover {
+  box-shadow: 0 20px 48px rgba(26, 99, 232, 0.36);
+}
+.cps .enroll-banner:hover .enroll-cta {
+  color: #fff;
+}
+.cps .enroll-pill {
+  flex: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--grad);
+}
+.cps .enroll-copy {
+  flex: 1;
+  font-size: 15px;
+  color: var(--slate-light);
+}
+.cps .enroll-copy b {
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+  color: #fff;
+}
+.cps .enroll-cta {
+  flex: none;
+  font-family: 'Sora', sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--cyan);
+  white-space: nowrap;
+  transition: color 0.2s;
+}
 .cps .metric-band {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1225,6 +1279,12 @@
   }
   .cps .hero-meta {
     flex-direction: column;
+  }
+  .cps .enroll-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 22px;
   }
   .cps .hero-meta div {
     border-right: none;

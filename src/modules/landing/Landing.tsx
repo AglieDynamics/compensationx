@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BackToTop, LandingFooter, LandingNav } from './LandingChrome';
+import { AGILE_DYNAMICS_URL, PLATFORM_PATH, SURVEY_PATH } from './links';
+import { useLandingPage } from './useLandingPage';
 import './landing.css';
 
-/** Entry point into the platform — mirrors the original landing's primary CTA target. */
-const PLATFORM_PATH = '/capital/cost-of-inaction';
-const AGILE_DYNAMICS = 'https://agiledynamics.co';
+const PAGE_TITLE = 'CryptoPayScale.io — AI-Powered Compensation Benchmarking & Pay Intelligence';
 
 /** Outbound targets for the five ecosystem-layer cards. */
 const ECOSYSTEM_LINKS = {
@@ -19,108 +19,15 @@ const ECOSYSTEM_LINKS = {
  * CryptoPayScale marketing landing — a 1:1 port of CryptoPayScale_Website.html.
  * Renders standalone (outside the app shell) at `/`; all styling is scoped under
  * `.cps` in landing.css. The original page's inline scripts (nav scroll state,
- * mobile menu, reveal-on-scroll) are reimplemented here as React effects.
+ * mobile menu, reveal-on-scroll) live in useLandingPage and LandingChrome, shared
+ * with the survey page.
  */
 export function Landing() {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(false);
-  const [showTop, setShowTop] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  // Nav background state + back-to-top visibility on scroll.
-  useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 40);
-      setShowTop(window.scrollY > 600);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // Smooth in-page scrolling + dark page background, only while the landing is mounted.
-  useEffect(() => {
-    const html = document.documentElement;
-    const prevScrollBehavior = html.style.scrollBehavior;
-    const prevBodyBg = document.body.style.background;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduceMotion) html.style.scrollBehavior = 'smooth';
-    document.body.style.background = '#060D1F';
-    return () => {
-      html.style.scrollBehavior = prevScrollBehavior;
-      document.body.style.background = prevBodyBg;
-    };
-  }, []);
-
-  // Reveal-on-scroll: fade/slide each `.reveal` element into view once.
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const items = Array.from(root.querySelectorAll<HTMLElement>('.reveal'));
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      items.forEach((el) => el.classList.add('in'));
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('in');
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -40px' },
-    );
-    items.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
+  const { rootRef, scrolled, showTop } = useLandingPage(PAGE_TITLE);
 
   return (
     <div className="cps" ref={rootRef}>
-      <nav className={scrolled ? 'scrolled' : undefined}>
-        <div className="nav-inner">
-          <a href="#top" className="brand" onClick={closeMenu}>
-            <img src="/landing/logo.png" alt="CryptoPayScale logo" />
-            <span className="word">
-              Crypto<span>PayScale</span>
-            </span>
-          </a>
-          <div className={menuOpen ? 'nav-links open' : 'nav-links'}>
-            <a href="#problem" onClick={closeMenu}>
-              Why
-            </a>
-            <a href="#products" onClick={closeMenu}>
-              Products
-            </a>
-            <a href="#frontier" onClick={closeMenu}>
-              The Frontier
-            </a>
-            <a href="#roadmap" onClick={closeMenu}>
-              Roadmap
-            </a>
-            <a href="#ecosystem" onClick={closeMenu}>
-              Ecosystem
-            </a>
-            <Link className="nav-cta" to={PLATFORM_PATH} onClick={closeMenu}>
-              Open the platform
-            </Link>
-          </div>
-          <button
-            className={menuOpen ? 'burger open' : 'burger'}
-            aria-label="Menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
-        </div>
-      </nav>
-
+      <LandingNav page="home" scrolled={scrolled} />
       <header id="top">
         <div className="hero-bg" />
         <div className="hero-inner">
@@ -638,6 +545,14 @@ export function Landing() {
               <div className="layer-role">Execute &amp; Pay</div>
             </a>
           </div>
+          <Link className="enroll-banner reveal" to={SURVEY_PATH}>
+            <span className="enroll-pill">Now enrolling · Q1 2027</span>
+            <span className="enroll-copy">
+              <b>Global Compensation Benchmark Survey</b> — submit once per cycle, benchmark all
+              year. Free for complete, timely participants.
+            </span>
+            <span className="enroll-cta">Register to participate →</span>
+          </Link>
           <div className="takeaway reveal" style={{ marginLeft: 'auto', marginRight: 'auto' }}>
             Compliance with the EU Pay Transparency Directive is structurally impossible without
             defensible, current benchmark data — and CryptoPayScale.io captures it at the moment of
@@ -663,48 +578,20 @@ export function Landing() {
             <Link className="btn btn-primary" to={PLATFORM_PATH}>
               Open the platform →
             </Link>
-            <a className="btn btn-ghost" href={AGILE_DYNAMICS} target="_blank" rel="noopener noreferrer">
+            <a
+              className="btn btn-ghost"
+              href={AGILE_DYNAMICS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Talk to Agile Dynamics
             </a>
           </div>
         </div>
       </section>
 
-      <footer>
-        <div className="wrap foot">
-          <a href="#top" className="brand">
-            <img src="/landing/logo.png" alt="CryptoPayScale logo" />
-            <span className="word">
-              Crypto<span>PayScale</span>
-            </span>
-          </a>
-          <small>
-            Prepared by{' '}
-            <a href={AGILE_DYNAMICS} target="_blank" rel="noopener noreferrer">
-              Agile Dynamics
-            </a>{' '}
-            · Strategy &amp; Web3 Advisory · © 2026
-          </small>
-        </div>
-      </footer>
-
-      <button
-        className={showTop ? 'to-top show' : 'to-top'}
-        aria-label="Back to top"
-        onClick={scrollToTop}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 19V5M5 12l7-7 7 7" />
-        </svg>
-      </button>
+      <LandingFooter page="home" />
+      <BackToTop show={showTop} />
     </div>
   );
 }

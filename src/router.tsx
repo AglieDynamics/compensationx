@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Landing } from './modules/landing/Landing';
+import { Survey } from './modules/landing/Survey';
 import { RequireAuth } from './modules/auth/RequireAuth';
 import { Cockpit } from './modules/operate/Cockpit';
 import { RouteFallback } from './components/layout/RouteFallback';
@@ -45,8 +46,9 @@ function lazyRoute(element: React.ReactNode) {
 
 export const router = createBrowserRouter(
   [
-    // Public marketing landing — renders standalone, outside the app shell.
+    // Public marketing pages — render standalone, outside the app shell.
     { path: '/', element: <Landing />, errorElement: <RouteError /> },
+    { path: '/survey', element: <Survey />, errorElement: <RouteError /> },
     {
       // Platform — every authenticated/app surface lives under the side-nav shell,
       // gated behind the demo sign-in (RequireAuth renders AppLayout once unlocked).

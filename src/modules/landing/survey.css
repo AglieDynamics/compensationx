@@ -1,0 +1,489 @@
+/*
+ * Survey participation page — rules specific to CryptoPayScale_Survey_Page.html.
+ * Shared tokens, nav, buttons, sections, takeaway, CTA and footer come from
+ * landing.css; everything here is scoped under `.cps` the same way.
+ */
+
+/* ---------- hero (decorative, no photo) ---------- */
+.cps header.survey-hero {
+  min-height: auto;
+  display: block;
+  background: var(--navy-950);
+}
+.cps .hero-decor {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(640px 420px at 82% 18%, rgba(34, 182, 245, 0.14), transparent 70%),
+    radial-gradient(720px 520px at 15% 95%, rgba(26, 99, 232, 0.18), transparent 70%);
+}
+.cps .hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 110px 110px;
+}
+.cps .survey-hero .hero-inner {
+  padding: 170px 28px 90px;
+}
+.cps .survey-hero h1 {
+  font-size: clamp(34px, 5.2vw, 62px);
+  max-width: 860px;
+  text-wrap: balance;
+}
+.cps .survey-hero .hero-sub {
+  margin-top: 22px;
+  max-width: 660px;
+}
+.cps .hero-stats {
+  margin-top: 60px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  max-width: 900px;
+}
+.cps .hstat {
+  border: 1px solid var(--line-dark);
+  border-radius: 12px;
+  padding: 20px 22px;
+  background: rgba(15, 30, 60, 0.5);
+}
+.cps .hstat .big {
+  font-family: 'Sora', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cps .hstat .lbl {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--slate-light);
+  margin-top: 10px;
+  line-height: 1.6;
+}
+
+/* ---------- covered practices ---------- */
+.cps .cover-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-top: 56px;
+}
+.cps .cov {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 26px 24px;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.cps .cov::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--grad);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s;
+}
+.cps .cov:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 44px rgba(11, 23, 48, 0.1);
+}
+.cps .cov:hover::before {
+  transform: scaleX(1);
+}
+.cps .cov .k {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--blue);
+}
+.cps .cov h4 {
+  font-size: 16px;
+  margin: 10px 0 8px;
+}
+.cps .cov p {
+  font-size: 13.5px;
+  color: var(--slate);
+  line-height: 1.6;
+}
+
+/* ---------- what participants receive ---------- */
+.cps .recv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 70px;
+  align-items: center;
+  margin-top: 60px;
+}
+.cps .recv ul {
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+.cps .recv li {
+  display: flex;
+  gap: 13px;
+  font-size: 15.5px;
+  color: #dee7f4;
+}
+.cps .recv li::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border-radius: 50%;
+  border: 1px solid rgba(34, 182, 245, 0.45);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322B6F5' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E");
+  background-size: 11px;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.cps .recv li b {
+  color: #fff;
+  font-weight: 600;
+}
+.cps .recv .shot img {
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- timing table ---------- */
+.cps .cycles-wrap {
+  margin-top: 56px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+.cps table.cycles {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.cps table.cycles thead th {
+  background: var(--navy-900);
+  color: #fff;
+  text-align: left;
+  padding: 16px 22px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.cps table.cycles tbody th,
+.cps table.cycles td {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  text-align: left;
+}
+.cps table.cycles tbody th {
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.cps table.cycles tbody tr:last-child th,
+.cps table.cycles tbody tr:last-child td {
+  border-bottom: none;
+}
+.cps table.cycles tbody tr:nth-child(even) th,
+.cps table.cycles tbody tr:nth-child(even) td {
+  background: var(--paper-tint);
+}
+.cps .pill {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(26, 99, 232, 0.08);
+  color: var(--blue);
+  border: 1px solid rgba(26, 99, 232, 0.25);
+}
+.cps .pill.open {
+  background: var(--grad);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ---------- participation steps ---------- */
+.cps .steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 60px;
+  position: relative;
+}
+.cps .steps::before {
+  content: '';
+  position: absolute;
+  top: 25px;
+  left: 6%;
+  right: 6%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(34, 182, 245, 0.7), var(--blue));
+}
+.cps .stp {
+  position: relative;
+  padding: 0 20px;
+}
+.cps .stp .dot {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  font-family: 'Sora', sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  background: var(--grad);
+  color: #fff;
+  box-shadow: 0 6px 22px rgba(26, 99, 232, 0.45);
+}
+.cps .stp h4 {
+  font-size: 16px;
+  color: #fff;
+}
+.cps .stp p {
+  font-size: 13.5px;
+  color: var(--slate-light);
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+/* ---------- confidentiality ---------- */
+.cps .conf {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 56px;
+}
+.cps .cf {
+  background: var(--navy-800);
+  border: 1px solid var(--line-dark);
+  border-radius: 12px;
+  padding: 26px;
+  transition: border-color 0.25s, transform 0.25s;
+}
+.cps .cf:hover {
+  border-color: rgba(34, 182, 245, 0.5);
+  transform: translateY(-3px);
+}
+.cps .cf h4 {
+  font-size: 16px;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.cps .cf p {
+  font-size: 13.5px;
+  color: var(--slate-light);
+  line-height: 1.6;
+}
+
+/* ---------- registration ---------- */
+.cps .form-wrap {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 70px;
+  align-items: start;
+}
+.cps .form-wrap .client-note {
+  margin-top: 14px;
+}
+.cps .form-wrap .client-note b {
+  color: var(--ink);
+}
+.cps .form-wrap .takeaway {
+  margin-top: 30px;
+}
+.cps .form-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 40px;
+  box-shadow: 0 24px 60px rgba(11, 23, 48, 0.08);
+}
+.cps .form-card h3 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+.cps .form-card .sub {
+  font-size: 14px;
+  color: var(--slate);
+  margin-bottom: 26px;
+}
+.cps .fgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.cps .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cps .field.full {
+  grid-column: 1 / -1;
+}
+.cps .field label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--slate);
+  font-weight: 600;
+}
+.cps .field input,
+.cps .field select {
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  color: var(--ink);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  outline: none;
+  appearance: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.cps .field select {
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B85' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+.cps .field input:focus-visible,
+.cps .field select:focus-visible {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(26, 99, 232, 0.12);
+}
+.cps .consent {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--slate);
+  line-height: 1.55;
+}
+.cps .consent input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: var(--blue);
+}
+.cps button.btn {
+  border: none;
+  cursor: pointer;
+}
+.cps .form-card .btn {
+  width: 100%;
+  justify-content: center;
+  margin-top: 20px;
+}
+.cps button.btn-ghost-light {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.cps button.btn-ghost-light:hover {
+  background: var(--paper-tint);
+}
+.cps .form-note {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--slate);
+  text-align: center;
+}
+.cps .form-card a {
+  color: var(--blue);
+  font-weight: 600;
+}
+.cps .form-success {
+  text-align: center;
+  padding: 24px 10px 4px;
+}
+.cps .form-success h3 {
+  font-size: 21px;
+  margin-bottom: 10px;
+  outline: none;
+}
+.cps .form-success p {
+  color: var(--slate);
+  font-size: 15px;
+}
+.cps .form-success b {
+  color: var(--ink);
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 980px) {
+  .cps .hero-stats,
+  .cps .cover-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cps .recv,
+  .cps .form-wrap {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+  .cps .steps {
+    grid-template-columns: 1fr 1fr;
+    gap: 34px 20px;
+  }
+  .cps .steps::before {
+    display: none;
+  }
+  .cps .conf {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .cps .survey-hero .hero-inner {
+    padding: 130px 28px 70px;
+  }
+  .cps .hero-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .cps .cover-grid,
+  .cps .steps,
+  .cps .fgrid {
+    grid-template-columns: 1fr;
+  }
+  .cps .form-card {
+    padding: 28px 22px;
+  }
+  .cps table.cycles {
+    font-size: 13.5px;
+  }
+  .cps table.cycles thead th,
+  .cps table.cycles tbody th,
+  .cps table.cycles td {
+    padding: 12px 14px;
+  }
+}
