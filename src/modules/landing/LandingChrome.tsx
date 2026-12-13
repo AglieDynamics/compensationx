@@ -1,18 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ENGLISH_CHROME_COPY, LANDING_SECTION_IDS, type ChromeCopy } from './chromeCopy';
 import { AGILE_DYNAMICS_URL, PLATFORM_PATH, SURVEY_PATH } from './links';
 
 /** Which public page is rendering the chrome; decides whether section links stay in-page. */
 export type LandingPageId = 'home' | 'survey';
-
-/** Landing sections reachable from the nav, in display order. */
-const SECTION_LINKS = [
-  { id: 'problem', label: 'Why' },
-  { id: 'products', label: 'Products' },
-  { id: 'frontier', label: 'The Frontier' },
-  { id: 'roadmap', label: 'Roadmap' },
-  { id: 'ecosystem', label: 'Ecosystem' },
-] as const;
 
 function Brand({ page, onNavigate }: { page: LandingPageId; onNavigate?: () => void }) {
   const lockup = (
@@ -34,7 +26,23 @@ function Brand({ page, onNavigate }: { page: LandingPageId; onNavigate?: () => v
   );
 }
 
-export function LandingNav({ page, scrolled }: { page: LandingPageId; scrolled: boolean }) {
+interface LandingNavProps {
+  page: LandingPageId;
+  scrolled: boolean;
+  copy?: ChromeCopy;
+  /** Target of the Survey link; the localised survey page points it at its own language. */
+  surveyPath?: string;
+  /** Extra control rendered before the platform CTA (e.g. the survey language switcher). */
+  extra?: ReactNode;
+}
+
+export function LandingNav({
+  page,
+  scrolled,
+  copy = ENGLISH_CHROME_COPY,
+  surveyPath = SURVEY_PATH,
+  extra,
+}: LandingNavProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
@@ -45,32 +53,33 @@ export function LandingNav({ page, scrolled }: { page: LandingPageId; scrolled: 
       <div className="nav-inner">
         <Brand page={page} onNavigate={closeMenu} />
         <div className={menuOpen ? 'nav-links open' : 'nav-links'}>
-          {SECTION_LINKS.map(({ id, label }) =>
+          {LANDING_SECTION_IDS.map((id) =>
             page === 'home' ? (
               <a key={id} href={`#${id}`} onClick={closeMenu}>
-                {label}
+                {copy.sections[id]}
               </a>
             ) : (
               <Link key={id} to={{ pathname: '/', hash: id }} onClick={closeMenu}>
-                {label}
+                {copy.sections[id]}
               </Link>
             ),
           )}
           <Link
-            to={SURVEY_PATH}
+            to={surveyPath}
             className={page === 'survey' ? 'active' : undefined}
             aria-current={page === 'survey' ? 'page' : undefined}
             onClick={closeMenu}
           >
-            Survey
+            {copy.survey}
           </Link>
+          {extra}
           <Link className="nav-cta" to={PLATFORM_PATH} onClick={closeMenu}>
-            Open the platform
+            {copy.openPlatform}
           </Link>
         </div>
         <button
           className={menuOpen ? 'burger open' : 'burger'}
-          aria-label="Menu"
+          aria-label={copy.menu}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
         >
@@ -83,28 +92,35 @@ export function LandingNav({ page, scrolled }: { page: LandingPageId; scrolled: 
   );
 }
 
-export function LandingFooter({ page }: { page: LandingPageId }) {
+export function LandingFooter({
+  page,
+  copy = ENGLISH_CHROME_COPY,
+}: {
+  page: LandingPageId;
+  copy?: ChromeCopy;
+}) {
   return (
     <footer>
       <div className="wrap foot">
         <Brand page={page} />
         <small>
-          Prepared by{' '}
+          {copy.footerPreparedBy}{' '}
           <a href={AGILE_DYNAMICS_URL} target="_blank" rel="noopener noreferrer">
             Agile Dynamics
           </a>{' '}
-          · Strategy &amp; Web3 Advisory · © 2026
+          {/* Isolated so mixed-script taglines (e.g. Arabic + "Web3") don't reorder with the year. */}
+          · <bdi>{copy.footerTagline}</bdi> · <bdi>©&nbsp;2026</bdi>
         </small>
       </div>
     </footer>
   );
 }
 
-export function BackToTop({ show }: { show: boolean }) {
+export function BackToTop({ show, label = ENGLISH_CHROME_COPY.backToTop }: { show: boolean; label?: string }) {
   return (
     <button
       className={show ? 'to-top show' : 'to-top'}
-      aria-label="Back to top"
+      aria-label={label}
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
     >
       <svg

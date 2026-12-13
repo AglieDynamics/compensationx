@@ -1,8 +1,9 @@
 <!doctype html>
 <!--
-  Entry for /survey (see vercel.json). Same app bundle as index.html; only the
-  head differs so crawlers and link previews get the survey page's own title,
-  canonical URL, Open Graph tags and structured data.
+  Template for the survey page in every language (/survey, /survey/es, /survey/zh,
+  /survey/ar; see vercel.json). Same app bundle as index.html; the build emits one
+  HTML file per locale with its own lang/dir and head tags so crawlers and link
+  previews get translated titles, canonical URLs, hreflang and structured data.
 -->
 <html lang="en">
   <head>
@@ -13,54 +14,20 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
 
-    <title>Global Compensation Benchmark Survey — Participate | CryptoPayScale.io</title>
-    <meta
-      name="description"
-      content="Join 150+ organizations in the CryptoPayScale Global Compensation Benchmark Survey. Submit once per cycle — receive calibrated salary, bonus and turnover benchmarks free as a complete, timely participant."
-    />
     <meta name="author" content="Agile Dynamics" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
-    <link rel="canonical" href="https://cryptopayscale.io/survey" />
-
-    <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CryptoPayScale.io" />
-    <meta property="og:title" content="Participate — Global Compensation Benchmark Survey" />
-    <meta
-      property="og:description"
-      content="Submit once per cycle. Benchmark all year. Complete, timely participants receive calibrated market results at no cost."
-    />
-    <meta property="og:url" content="https://cryptopayscale.io/survey" />
     <meta property="og:image" content="https://cryptopayscale.io/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="CryptoPayScale.io — the benchmark is where pay stops being guesswork" />
-    <meta property="og:locale" content="en_US" />
-
-    <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Participate — Global Compensation Benchmark Survey" />
-    <meta
-      name="twitter:description"
-      content="Submit once per cycle. Benchmark all year. Complete, timely participants receive calibrated market results at no cost."
-    />
     <meta name="twitter:image" content="https://cryptopayscale.io/og-image.png" />
-
-    <!-- Structured data -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://cryptopayscale.io/survey#webpage",
-        "url": "https://cryptopayscale.io/survey",
-        "name": "Global Compensation Benchmark Survey — Participation Invitation",
-        "isPartOf": { "@id": "https://cryptopayscale.io/#website" },
-        "about": { "@id": "https://cryptopayscale.io/#organization" },
-        "description": "Participation invitation for the CryptoPayScale Global Compensation Benchmark Survey: quarterly data collection on salary, bonus, salary structure movement, hiring and turnover, with results free to complete, timely submitters.",
-        "inLanguage": "en"
-      }
-    </script>
+    <!-- Per-locale title, description, canonical, hreflang, OG/Twitter text and JSON-LD:
+         rendered from src/modules/landing/i18n by the survey-locale-pages plugin. -->
+    <!--survey-head-->
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

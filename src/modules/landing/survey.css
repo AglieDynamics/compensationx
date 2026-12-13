@@ -49,7 +49,7 @@
   background: rgba(15, 30, 60, 0.5);
 }
 .cps .hstat .big {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-size: 30px;
   font-weight: 800;
   line-height: 1;
@@ -60,7 +60,7 @@
   color: transparent;
 }
 .cps .hstat .lbl {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -105,7 +105,7 @@
   transform: scaleX(1);
 }
 .cps .cov .k {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -179,9 +179,9 @@
 .cps table.cycles thead th {
   background: var(--navy-900);
   color: #fff;
-  text-align: left;
+  text-align: start;
   padding: 16px 22px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -192,10 +192,10 @@
   padding: 16px 22px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
-  text-align: left;
+  text-align: start;
 }
 .cps table.cycles tbody th {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
@@ -211,7 +211,7 @@
 .cps .pill {
   display: inline-block;
   white-space: nowrap;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -257,7 +257,7 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 20px;
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 800;
   font-size: 16px;
   background: var(--grad);
@@ -350,7 +350,7 @@
   grid-column: 1 / -1;
 }
 .cps .field label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -359,7 +359,7 @@
 }
 .cps .field input,
 .cps .field select {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   color: var(--ink);
   padding: 12px 14px;
@@ -371,7 +371,7 @@
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .cps .field select {
-  padding-right: 38px;
+  padding-inline-end: 38px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B85' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
@@ -440,7 +440,114 @@
   color: var(--ink);
 }
 
+/* ---------- language switcher (nav) ---------- */
+.cps .lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.78);
+  transition: color 0.2s;
+}
+.cps .lang-switch:hover,
+.cps .lang-switch:focus-within {
+  color: #fff;
+}
+.cps .lang-switch svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.cps .lang-switch select {
+  appearance: none;
+  cursor: pointer;
+  color: inherit;
+  font: 500 14px var(--font-body);
+  padding-block: 6px;
+  padding-inline: 10px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239FB0C9' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 9px center / 12px;
+  transition: border-color 0.2s;
+}
+.cps .lang-switch select:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.cps .lang-switch select:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+/* Native option lists render on a light surface on most platforms. */
+.cps .lang-switch option {
+  color: var(--ink);
+  background: #fff;
+}
+
+/* ---------- right-to-left (Arabic) ---------- */
+/* Flex, grid and logical properties mirror on their own; these are the physical leftovers. */
+.cps[dir='rtl'] .cov::before {
+  transform-origin: right;
+}
+.cps[dir='rtl'] .steps::before {
+  background: linear-gradient(270deg, rgba(34, 182, 245, 0.7), var(--blue));
+}
+.cps[dir='rtl'] .field select {
+  background-position: left 12px center;
+}
+.cps[dir='rtl'] .lang-switch select {
+  background-position: left 9px center;
+}
+
+/* ---------- per-language typography ---------- */
+/*
+ * Latin stays in the brand fonts; Arabic and Chinese glyphs fall through to the
+ * script fonts. Labels lead with the script font instead: a monospace font would
+ * still draw the spaces between words, at full monospace width.
+ */
+.cps:lang(ar) {
+  --font-display: 'Sora', 'IBM Plex Sans Arabic', sans-serif;
+  --font-body: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Sans Arabic', 'IBM Plex Mono', sans-serif;
+}
+/* System CJK fonts: Google Fonts is unreachable from mainland China. */
+.cps:lang(zh) {
+  --font-display: 'Sora', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    sans-serif;
+  --font-body: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    system-ui, sans-serif;
+  --font-mono: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+}
+/*
+ * Tracking and uppercase are Latin conventions: letter-spacing breaks Arabic
+ * joining and spreads CJK apart, and the tiny mono label sizes are illegible
+ * in both scripts.
+ */
+.cps:is(:lang(ar), :lang(zh))
+  :is(h1, h2, h3, h4, .eyebrow, .hero-tag, .hstat .lbl, .field label, table.cycles thead th, .pill) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.cps:is(:lang(ar), :lang(zh)) :is(.eyebrow, .hero-tag, .hstat .lbl, .field label, table.cycles thead th) {
+  font-size: 13px;
+}
+.cps:is(:lang(ar), :lang(zh)) .pill {
+  font-size: 12px;
+}
+.cps:lang(ar) :is(h1, h2, h3, h4) {
+  line-height: 1.4;
+}
+.cps:lang(zh) :is(h1, h2, h3, h4) {
+  line-height: 1.3;
+}
+
 /* ---------- responsive ---------- */
+/* Matches the off-canvas nav breakpoint in landing.css. */
+@media (max-width: 1180px) {
+  .cps .lang-switch select {
+    font-size: 18px;
+  }
+}
 @media (max-width: 980px) {
   .cps .hero-stats,
   .cps .cover-grid {

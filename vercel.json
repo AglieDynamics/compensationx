@@ -5,6 +5,9 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/survey", "destination": "/survey.html" },
+    { "source": "/survey/es", "destination": "/survey-es.html" },
+    { "source": "/survey/zh", "destination": "/survey-zh.html" },
+    { "source": "/survey/ar", "destination": "/survey-ar.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

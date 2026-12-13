@@ -1,158 +1,122 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { SURVEY_COPY } from './i18n';
+import {
+  BENEFIT_IDS,
+  CONFIDENTIALITY_IDS,
+  HERO_STAT_IDS,
+  HERO_STAT_VALUES,
+  PRACTICE_IDS,
+  STEP_IDS,
+  SURVEY_CYCLES,
+  type AccentedTitle,
+} from './i18n/surveyCopy';
+import {
+  DEFAULT_SURVEY_LOCALE,
+  SURVEY_LOCALE_INFO,
+  isSurveyLocale,
+  surveyLocalePath,
+  type SurveyLocale,
+} from './i18n/surveyLocales';
 import { BackToTop, LandingFooter, LandingNav } from './LandingChrome';
-import { PLATFORM_PATH } from './links';
-import { SURVEY_CYCLES } from './surveyCycles';
+import { PLATFORM_PATH, SURVEY_PATH } from './links';
+import { SurveyLanguageSwitcher } from './SurveyLanguageSwitcher';
 import { SurveyRegistrationForm } from './SurveyRegistrationForm';
 import { useLandingPage } from './useLandingPage';
 import './landing.css';
 import './survey.css';
-
-const PAGE_TITLE = 'Global Compensation Benchmark Survey — Participate | CryptoPayScale.io';
-
-const HERO_STATS = [
-  { value: '150+', label: 'Participating organizations' },
-  { value: '4×', label: 'Collection cycles per year' },
-  { value: '10', label: 'Sector clusters covered' },
-  { value: '$0', label: 'Cost for complete, timely submitters' },
-] as const;
-
-const COVERED_PRACTICES = [
-  {
-    title: 'Basic salary levels',
-    text: 'Market range by sublevel — min–max, 25th–75th percentile, median — for every benchmarked role.',
-  },
-  {
-    title: 'Bonus & variable pay',
-    text: 'Actual and target bonus values and bonus-percentage practices, alongside total cash compensation.',
-  },
-  {
-    title: 'Salary increase budgets',
-    text: 'Actual and budgeted overall and merit increases for the current and coming year.',
-  },
-  {
-    title: 'Salary structure movement',
-    text: 'How ranges and midpoints are moving — the input your structure refresh actually needs.',
-  },
-  {
-    title: 'Hiring & workforce growth',
-    text: 'Expected hiring volumes and headcount growth by job family and geography.',
-  },
-  {
-    title: 'Turnover rates',
-    text: 'Voluntary and involuntary turnover, including regretted attrition in critical roles.',
-  },
-  {
-    title: 'Pay transparency readiness',
-    text: 'Range-publication, disclosure and gap-reporting practices under the EU Directive.',
-  },
-  {
-    title: 'Digital-asset pay practices',
-    text: 'Stablecoin and token-denominated pay, token incentives, and payout frequency and chain preferences.',
-  },
-] as const;
-
-const PARTICIPANT_BENEFITS = [
-  {
-    lead: 'Summary Dashboard access',
-    text: "for every cycle you complete — market range by sublevel, firm-weighted and incumbent-weighted views, with your firm's median overlaid on the market percentile curve.",
-  },
-  {
-    lead: 'Percentile-differentiated benchmark',
-    text: '— your max / median / min against the market curve at your chosen target percentile, by career level from Analyst to Principal.',
-  },
-  {
-    lead: 'Overall competitiveness ratio',
-    text: 'versus the market 50th percentile, plus incumbent distribution against market headcount by level.',
-  },
-  {
-    lead: 'Increase, structure-movement and turnover results',
-    text: 'as downloadable workbooks for budget planning — cut by country, sector and size where sample thresholds allow.',
-  },
-  {
-    lead: 'An auditable methodology',
-    text: '— every figure traceable to aged, normalized source data, ready for EU Pay Transparency evidence requirements.',
-  },
-] as const;
-
-const PARTICIPATION_STEPS = [
-  {
-    title: 'Register',
-    text: 'Complete the form below. We confirm your eligibility and sector cluster within two business days.',
-  },
-  {
-    title: 'Receive your template',
-    text: "A secure submission template matched to your HRIS fields — or a direct upload through the platform's Data Ingestion module.",
-  },
-  {
-    title: 'Submit & validate',
-    text: 'AI job-matching maps your roles to the benchmark architecture at ~70% content similarity, with human review of every unresolved match.',
-  },
-  {
-    title: 'Access results',
-    text: 'Your dashboard unlocks when the cycle publishes. Complete, timely submissions: free. Partial submissions receive results for the countries covered.',
-  },
-] as const;
-
-const CONFIDENTIALITY = [
-  {
-    title: 'Anonymized & aggregated',
-    text: 'Results are published only in aggregate. No individual-company figure is ever identifiable, and employee-level records are pseudonymized at ingestion.',
-  },
-  {
-    title: 'Minimum sample thresholds',
-    text: 'No cut is published below minimum participant and incumbent counts, protecting contributors in thin markets and niche roles.',
-  },
-  {
-    title: 'Your data stays yours',
-    text: 'Submissions are used solely to produce benchmark results. Antitrust-safe collection protocols govern what is gathered and how it is shared.',
-  },
-] as const;
 
 /** Two-digit ordinal used as the card kicker ("01", "02", …). */
 function ordinal(index: number): string {
   return String(index + 1).padStart(2, '0');
 }
 
+function Accented({ title }: { title: AccentedTitle }) {
+  return (
+    <>
+      {title.lead}
+      <span className="accent">{title.accent}</span>
+      {title.trail}
+    </>
+  );
+}
+
 /**
- * Global Compensation Benchmark Survey — public participation invitation at
- * `/survey`. Port of CryptoPayScale_Survey_Page.html onto the landing's design
- * system (scoped under `.cps`); page-specific rules live in survey.css.
+ * Loads a locale's web font when the visitor switches to it client-side; the
+ * locale's own HTML entry already links it for direct visits.
+ */
+function useFontStylesheet(href: string | undefined) {
+  useEffect(() => {
+    if (!href || document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.appendChild(link);
+  }, [href]);
+}
+
+/**
+ * Route entry for `/survey/:locale?`. English lives at `/survey`, so `/survey/en`
+ * and unknown codes redirect there.
  */
 export function Survey() {
-  const { rootRef, scrolled, showTop } = useLandingPage(PAGE_TITLE);
+  const { locale } = useParams();
+  if (locale === undefined) return <SurveyPage locale={DEFAULT_SURVEY_LOCALE} />;
+  if (!isSurveyLocale(locale) || locale === DEFAULT_SURVEY_LOCALE) {
+    return <Navigate to={SURVEY_PATH} replace />;
+  }
+  return <SurveyPage locale={locale} />;
+}
+
+/**
+ * Global Compensation Benchmark Survey — public participation invitation.
+ * Port of CryptoPayScale_Survey_Page.html onto the landing's design system
+ * (scoped under `.cps`); copy comes from ./i18n, page-specific rules from survey.css.
+ */
+function SurveyPage({ locale }: { locale: SurveyLocale }) {
+  const copy = SURVEY_COPY[locale];
+  const info = SURVEY_LOCALE_INFO[locale];
+  const { rootRef, scrolled, showTop } = useLandingPage(copy.meta.title, {
+    lang: info.htmlLang,
+    dir: info.dir,
+  });
+  useFontStylesheet(info.fontStylesheet);
 
   return (
-    <div className="cps" ref={rootRef}>
-      <LandingNav page="survey" scrolled={scrolled} />
+    <div className="cps" ref={rootRef} lang={info.htmlLang} dir={info.dir}>
+      <LandingNav
+        page="survey"
+        scrolled={scrolled}
+        copy={copy.chrome}
+        surveyPath={surveyLocalePath(locale)}
+        extra={<SurveyLanguageSwitcher locale={locale} label={copy.languageLabel} />}
+      />
 
       <header id="top" className="survey-hero">
         <div className="hero-decor" />
         <div className="hero-grid" />
         <div className="hero-inner">
-          <div className="hero-tag">Participation Invitation · 2027 Cycles</div>
+          <div className="hero-tag">{copy.hero.tag}</div>
           <h1>
-            Global Compensation Benchmark Survey —{' '}
-            <span className="accent">submit once, benchmark all year</span>
+            <Accented title={copy.hero.title} />
           </h1>
-          <p className="hero-sub">
-            You are invited to join the organizations contributing to the CryptoPayScale Global
-            Compensation Benchmark Survey. Complete, timely participants receive calibrated market
-            results — salary, bonus, structure movement and turnover — at no cost, delivered through
-            the live platform rather than a static report.
-          </p>
+          <p className="hero-sub">{copy.hero.sub}</p>
           <div className="hero-ctas">
             <a className="btn btn-primary" href="#participate">
-              Register to participate →
+              {copy.hero.ctaPrimary}
             </a>
             <a className="btn btn-ghost" href="#coverage">
-              See what the survey covers
+              {copy.hero.ctaSecondary}
             </a>
           </div>
           <div className="hero-stats">
-            {HERO_STATS.map(({ value, label }) => (
-              <div className="hstat" key={label}>
-                <div className="big">{value}</div>
-                <div className="lbl">{label}</div>
+            {HERO_STAT_IDS.map((id) => (
+              <div className="hstat" key={id}>
+                {/* Figures like "150+" keep their left-to-right order inside RTL text. */}
+                <div className="big">
+                  <span dir="ltr">{HERO_STAT_VALUES[id]}</span>
+                </div>
+                <div className="lbl">{copy.hero.stats[id]}</div>
               </div>
             ))}
           </div>
@@ -163,21 +127,11 @@ export function Survey() {
       <section className="tint" id="about">
         <div className="wrap">
           <div className="reveal">
-            <div className="eyebrow">About the study</div>
-            <h2 className="sec-title">A rolling benchmark, not an annual snapshot</h2>
-            <p className="sec-lede">
-              Conducted four times a year, the survey gives participating organizations current
-              insight into pay levels, salary movement and workforce dynamics across the
-              CryptoPayScale network — in HR Tech, fintech, Web3 and the broader digital economy.
-              Because collection is quarterly and data is aged to a common date, participants
-              benchmark against the market as it is, not as it was when last year&apos;s survey
-              closed.
-            </p>
+            <div className="eyebrow">{copy.about.eyebrow}</div>
+            <h2 className="sec-title">{copy.about.title}</h2>
+            <p className="sec-lede">{copy.about.lede}</p>
           </div>
-          <div className="takeaway reveal">
-            All CryptoPayScale market-practice results are available to participants — and free to
-            any organization that makes a complete, timely submission in a given cycle.
-          </div>
+          <div className="takeaway reveal">{copy.about.takeaway}</div>
         </div>
       </section>
 
@@ -185,19 +139,16 @@ export function Survey() {
       <section id="coverage">
         <div className="wrap">
           <div className="reveal">
-            <div className="eyebrow">Covered practices</div>
-            <h2 className="sec-title">What the survey measures</h2>
-            <p className="sec-lede">
-              Eight practice areas, collected by career level — Analyst through Principal — and cut
-              by country, sector and organization size.
-            </p>
+            <div className="eyebrow">{copy.coverage.eyebrow}</div>
+            <h2 className="sec-title">{copy.coverage.title}</h2>
+            <p className="sec-lede">{copy.coverage.lede}</p>
           </div>
           <div className="cover-grid">
-            {COVERED_PRACTICES.map(({ title, text }, index) => (
-              <div className="cov reveal" key={title}>
+            {PRACTICE_IDS.map((id, index) => (
+              <div className="cov reveal" key={id}>
                 <div className="k">{ordinal(index)}</div>
-                <h4>{title}</h4>
-                <p>{text}</p>
+                <h4>{copy.coverage.practices[id].title}</h4>
+                <p>{copy.coverage.practices[id].text}</p>
               </div>
             ))}
           </div>
@@ -208,15 +159,16 @@ export function Survey() {
       <section className="dark">
         <div className="wrap">
           <div className="reveal">
-            <div className="eyebrow">What participants receive</div>
-            <h2 className="sec-title">Results delivered as a live dashboard, not a PDF on a shelf</h2>
+            <div className="eyebrow">{copy.receive.eyebrow}</div>
+            <h2 className="sec-title">{copy.receive.title}</h2>
           </div>
           <div className="recv">
             <ul className="reveal">
-              {PARTICIPANT_BENEFITS.map(({ lead, text }) => (
-                <li key={lead}>
+              {BENEFIT_IDS.map((id) => (
+                <li key={id}>
                   <span>
-                    <b>{lead}</b> {text}
+                    <b>{copy.receive.benefits[id].lead}</b>
+                    {copy.receive.benefits[id].text}
                   </span>
                 </li>
               ))}
@@ -224,7 +176,7 @@ export function Survey() {
             <div className="shot glow reveal">
               <img
                 src="/landing/product.png"
-                alt="CryptoPayScale Summary Dashboard — participant results view"
+                alt={copy.receive.imageAlt}
                 width={1400}
                 height={1050}
                 loading="lazy"
@@ -238,42 +190,40 @@ export function Survey() {
       <section className="tint" id="timing">
         <div className="wrap">
           <div className="reveal">
-            <div className="eyebrow">2027 Timing</div>
-            <h2 className="sec-title">Four cycles. Pick one, or stay current all year.</h2>
-            <p className="sec-lede">
-              Each cycle has a six-week collection window. Results publish to participant dashboards
-              roughly six weeks after collection closes.
-            </p>
+            <div className="eyebrow">{copy.timing.eyebrow}</div>
+            <h2 className="sec-title">{copy.timing.title}</h2>
+            <p className="sec-lede">{copy.timing.lede}</p>
           </div>
           {/* Scrolls horizontally on narrow screens, so it must be keyboard-reachable. */}
           <div
             className="cycles-wrap reveal"
             role="region"
-            aria-label="2027 survey timing"
+            aria-label={copy.timing.regionLabel}
             tabIndex={0}
           >
             <table className="cycles">
               <thead>
                 <tr>
-                  <th scope="col">Edition</th>
-                  <th scope="col">Data collection</th>
-                  <th scope="col">Results published</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">{copy.timing.columns.edition}</th>
+                  <th scope="col">{copy.timing.columns.collection}</th>
+                  <th scope="col">{copy.timing.columns.published}</th>
+                  <th scope="col">{copy.timing.columns.status}</th>
                 </tr>
               </thead>
               <tbody>
-                {SURVEY_CYCLES.map((cycle) => (
-                  <tr key={cycle.edition}>
-                    <th scope="row">{cycle.edition}</th>
-                    <td>{cycle.collection}</td>
-                    <td>{cycle.published}</td>
-                    <td>
-                      <span className={cycle.registrationOpen ? 'pill open' : 'pill'}>
-                        {cycle.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {SURVEY_CYCLES.map(({ id, registrationOpen }) => {
+                  const cycle = copy.timing.cycles[id];
+                  return (
+                    <tr key={id}>
+                      <th scope="row">{cycle.edition}</th>
+                      <td>{cycle.collection}</td>
+                      <td>{cycle.published}</td>
+                      <td>
+                        <span className={registrationOpen ? 'pill open' : 'pill'}>{cycle.status}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -284,25 +234,25 @@ export function Survey() {
       <section className="dark" id="how">
         <div className="wrap">
           <div className="reveal">
-            <div className="eyebrow">How participation works</div>
-            <h2 className="sec-title">One extract, four steps, no survey fatigue</h2>
+            <div className="eyebrow">{copy.how.eyebrow}</div>
+            <h2 className="sec-title">{copy.how.title}</h2>
           </div>
           <ol className="steps">
-            {PARTICIPATION_STEPS.map(({ title, text }, index) => (
-              <li className="stp reveal" key={title}>
+            {STEP_IDS.map((id, index) => (
+              <li className="stp reveal" key={id}>
                 <div className="dot" aria-hidden="true">
                   {index + 1}
                 </div>
-                <h4>{title}</h4>
-                <p>{text}</p>
+                <h4>{copy.how.steps[id].title}</h4>
+                <p>{copy.how.steps[id].text}</p>
               </li>
             ))}
           </ol>
           <div className="conf">
-            {CONFIDENTIALITY.map(({ title, text }) => (
-              <div className="cf reveal" key={title}>
-                <h4>{title}</h4>
-                <p>{text}</p>
+            {CONFIDENTIALITY_IDS.map((id) => (
+              <div className="cf reveal" key={id}>
+                <h4>{copy.how.confidentiality[id].title}</h4>
+                <p>{copy.how.confidentiality[id].text}</p>
               </div>
             ))}
           </div>
@@ -314,23 +264,16 @@ export function Survey() {
         <div className="wrap">
           <div className="form-wrap">
             <div className="reveal">
-              <div className="eyebrow">Participate</div>
-              <h2 className="sec-title">Register for the next cycle</h2>
-              <p className="sec-lede">
-                Registration takes two minutes. Our benchmarking team will confirm your
-                participation, share the data template, and schedule a short onboarding call if you
-                want one.
-              </p>
+              <div className="eyebrow">{copy.participate.eyebrow}</div>
+              <h2 className="sec-title">{copy.participate.title}</h2>
+              <p className="sec-lede">{copy.participate.lede}</p>
               <p className="sec-lede client-note">
-                <b>Already a platform client?</b> You are automatically invited each cycle — submit
-                directly through Data Ingestion in your workspace.
+                <b>{copy.participate.clientNoteLead}</b>
+                {copy.participate.clientNoteText}
               </p>
-              <div className="takeaway">
-                Organizations that join the survey do not need a platform subscription —
-                participation is open, and complete submitters receive their results free.
-              </div>
+              <div className="takeaway">{copy.participate.takeaway}</div>
             </div>
-            <SurveyRegistrationForm />
+            <SurveyRegistrationForm locale={locale} />
           </div>
         </div>
       </section>
@@ -339,25 +282,22 @@ export function Survey() {
       <section className="dark cta-final">
         <div className="wrap reveal">
           <h2>
-            The best benchmark is the one <span className="accent">you&apos;re in</span>.
+            <Accented title={copy.finalCta.title} />
           </h2>
-          <p>
-            Every participating organization deepens the dataset — and gets a sharper answer back.
-            Join the next cycle, or see the platform your results will live in.
-          </p>
+          <p>{copy.finalCta.text}</p>
           <div className="hero-ctas">
             <a className="btn btn-primary" href="#participate">
-              Register to participate →
+              {copy.finalCta.primary}
             </a>
             <Link className="btn btn-ghost" to={PLATFORM_PATH}>
-              Open the platform
+              {copy.finalCta.secondary}
             </Link>
           </div>
         </div>
       </section>
 
-      <LandingFooter page="survey" />
-      <BackToTop show={showTop} />
+      <LandingFooter page="survey" copy={copy.chrome} />
+      <BackToTop show={showTop} label={copy.chrome.backToTop} />
     </div>
   );
 }

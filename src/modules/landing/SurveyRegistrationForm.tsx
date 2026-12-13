@@ -1,39 +1,53 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { SURVEY_COPY } from './i18n';
+import {
+  HEADCOUNT_BANDS,
+  INDUSTRY_IDS,
+  SURVEY_CYCLES,
+  type CycleId,
+  type FormFieldId,
+  type SurveyCopy,
+} from './i18n/surveyCopy';
+import { DEFAULT_SURVEY_LOCALE, SURVEY_LOCALE_INFO, type SurveyLocale } from './i18n/surveyLocales';
 import { SURVEY_INBOX } from './links';
-import { ALL_CYCLES_OPTION, SURVEY_CYCLES } from './surveyCycles';
-import { SURVEY_CONSENT_TEXT, buildSurveyMailto, type SurveyRequest } from './surveyMailto';
+import { buildSurveyMailto, type SurveyRequest } from './surveyMailto';
 
-const INDUSTRIES = [
-  'HR Tech / SaaS',
-  'Fintech',
-  'Web3 / Digital Assets',
-  'Professional Services',
-  'Financial Services',
-  'Technology — Other',
-  'Other',
-] as const;
+/** Option values are always the English copy, so every request uses one vocabulary. */
+const VALUE_COPY = SURVEY_COPY[DEFAULT_SURVEY_LOCALE];
 
-const HEADCOUNT_BANDS = ['1 – 49', '50 – 149', '150 – 499', '500 – 1,999', '2,000+'] as const;
+/** Edition name, flagged when its registration is open (e.g. "Q1 2027 Edition (registration open)"). */
+function cycleOptionText(copy: SurveyCopy, id: CycleId, registrationOpen: boolean): string {
+  const { edition } = copy.timing.cycles[id];
+  return registrationOpen ? `${edition}${copy.form.registrationOpenSuffix}` : edition;
+}
 
-const CYCLE_OPTIONS = [
-  ...SURVEY_CYCLES.map((cycle) =>
-    cycle.registrationOpen ? `${cycle.edition} (registration open)` : cycle.edition,
-  ),
-  ALL_CYCLES_OPTION,
-];
+const DEFAULT_CYCLE_VALUE = (() => {
+  const open = SURVEY_CYCLES.find((cycle) => cycle.registrationOpen);
+  return open ? cycleOptionText(VALUE_COPY, open.id, true) : VALUE_COPY.form.allCycles;
+})();
 
-const DEFAULT_CYCLE =
-  CYCLE_OPTIONS[SURVEY_CYCLES.findIndex((cycle) => cycle.registrationOpen)] ?? ALL_CYCLES_OPTION;
+/** Input name attribute per field, as read back from FormData. */
+const FIELD_NAMES: Record<FormFieldId, string> = {
+  firstName: 'first_name',
+  lastName: 'last_name',
+  jobTitle: 'job_title',
+  email: 'email',
+  organization: 'organization',
+  country: 'country',
+  industry: 'industry',
+  headcount: 'headcount',
+  cycle: 'cycle',
+};
 
-function readRequest(data: FormData): SurveyRequest {
-  const read = (name: string): string => {
-    const value = data.get(name);
+function readFields(data: FormData): Record<FormFieldId, string> {
+  const read = (id: FormFieldId): string => {
+    const value = data.get(FIELD_NAMES[id]);
     return typeof value === 'string' ? value.trim() : '';
   };
   return {
-    firstName: read('first_name'),
-    lastName: read('last_name'),
-    jobTitle: read('job_title'),
+    firstName: read('firstName'),
+    lastName: read('lastName'),
+    jobTitle: read('jobTitle'),
     email: read('email'),
     organization: read('organization'),
     country: read('country'),
@@ -47,9 +61,11 @@ function readRequest(data: FormData): SurveyRequest {
  * Participation request form. Native constraint validation gates submission;
  * a valid request opens the visitor's email client addressed to SURVEY_INBOX.
  * The form is hidden (not unmounted) on success so "Edit the request" keeps
- * every value the visitor typed.
+ * every value the visitor typed — including across a language switch.
  */
-export function SurveyRegistrationForm() {
+export function SurveyRegistrationForm({ locale }: { locale: SurveyLocale }) {
+  const copy = SURVEY_COPY[locale];
+  const { form } = copy;
   const [composedHref, setComposedHref] = useState<string | null>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -59,110 +75,138 @@ export function SurveyRegistrationForm() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const href = buildSurveyMailto(readRequest(new FormData(event.currentTarget)), SURVEY_INBOX);
+    const request: SurveyRequest = {
+      ...readFields(new FormData(event.currentTarget)),
+      language: `${SURVEY_LOCALE_INFO[locale].englishName} (${locale})`,
+      consent: form.consent,
+    };
+    const href = buildSurveyMailto(request, SURVEY_INBOX);
     setComposedHref(href);
     window.location.assign(href);
   };
 
+  const label = (id: FormFieldId, required = true) =>
+    required ? `${form.fields[id]} *` : form.fields[id];
+  const inbox = <bdi>{SURVEY_INBOX}</bdi>;
+
   return (
     <div className="form-card reveal">
       <form onSubmit={handleSubmit} hidden={composedHref !== null}>
-        <h3>Participation request</h3>
-        <div className="sub">Fields marked * are required.</div>
+        <h3>{form.title}</h3>
+        <div className="sub">{form.requiredNote}</div>
         <div className="fgrid">
           <div className="field">
-            <label htmlFor="survey-first-name">First name *</label>
-            <input id="survey-first-name" name="first_name" required autoComplete="given-name" />
+            <label htmlFor="survey-first-name">{label('firstName')}</label>
+            <input id="survey-first-name" name={FIELD_NAMES.firstName} required autoComplete="given-name" />
           </div>
           <div className="field">
-            <label htmlFor="survey-last-name">Last name *</label>
-            <input id="survey-last-name" name="last_name" required autoComplete="family-name" />
+            <label htmlFor="survey-last-name">{label('lastName')}</label>
+            <input id="survey-last-name" name={FIELD_NAMES.lastName} required autoComplete="family-name" />
           </div>
           <div className="field full">
-            <label htmlFor="survey-job-title">Job title *</label>
+            <label htmlFor="survey-job-title">{label('jobTitle')}</label>
             <input
               id="survey-job-title"
-              name="job_title"
+              name={FIELD_NAMES.jobTitle}
               required
               autoComplete="organization-title"
             />
           </div>
           <div className="field full">
-            <label htmlFor="survey-email">Business email *</label>
-            <input id="survey-email" name="email" type="email" required autoComplete="email" />
+            <label htmlFor="survey-email">{label('email')}</label>
+            {/* Addresses are left-to-right in every script. */}
+            <input
+              id="survey-email"
+              name={FIELD_NAMES.email}
+              type="email"
+              dir="ltr"
+              required
+              autoComplete="email"
+            />
           </div>
           <div className="field">
-            <label htmlFor="survey-organization">Organization *</label>
+            <label htmlFor="survey-organization">{label('organization')}</label>
             <input
               id="survey-organization"
-              name="organization"
+              name={FIELD_NAMES.organization}
               required
               autoComplete="organization"
             />
           </div>
           <div className="field">
-            <label htmlFor="survey-country">Country *</label>
-            <input id="survey-country" name="country" required autoComplete="country-name" />
+            <label htmlFor="survey-country">{label('country')}</label>
+            <input id="survey-country" name={FIELD_NAMES.country} required autoComplete="country-name" />
           </div>
           <div className="field">
-            <label htmlFor="survey-industry">Industry *</label>
-            <select id="survey-industry" name="industry" required defaultValue="">
+            <label htmlFor="survey-industry">{label('industry')}</label>
+            <select id="survey-industry" name={FIELD_NAMES.industry} required defaultValue="">
               <option value="" disabled>
-                Select…
+                {form.selectPlaceholder}
               </option>
-              {INDUSTRIES.map((industry) => (
-                <option key={industry}>{industry}</option>
+              {INDUSTRY_IDS.map((id) => (
+                <option key={id} value={VALUE_COPY.form.industries[id]}>
+                  {form.industries[id]}
+                </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="survey-headcount">Employee headcount *</label>
-            <select id="survey-headcount" name="headcount" required defaultValue="">
+            <label htmlFor="survey-headcount">{label('headcount')}</label>
+            <select id="survey-headcount" name={FIELD_NAMES.headcount} required defaultValue="">
               <option value="" disabled>
-                Select…
+                {form.selectPlaceholder}
               </option>
               {HEADCOUNT_BANDS.map((band) => (
-                <option key={band}>{band}</option>
+                <option key={band} value={band}>
+                  {band}
+                </option>
               ))}
             </select>
           </div>
           <div className="field full">
-            <label htmlFor="survey-cycle">Cycle of interest</label>
-            <select id="survey-cycle" name="cycle" defaultValue={DEFAULT_CYCLE}>
-              {CYCLE_OPTIONS.map((option) => (
-                <option key={option}>{option}</option>
+            <label htmlFor="survey-cycle">{label('cycle', false)}</label>
+            <select id="survey-cycle" name={FIELD_NAMES.cycle} defaultValue={DEFAULT_CYCLE_VALUE}>
+              {SURVEY_CYCLES.map(({ id, registrationOpen }) => (
+                <option key={id} value={cycleOptionText(VALUE_COPY, id, registrationOpen)}>
+                  {cycleOptionText(copy, id, registrationOpen)}
+                </option>
               ))}
+              <option value={VALUE_COPY.form.allCycles}>{form.allCycles}</option>
             </select>
           </div>
           <label className="consent">
             <input type="checkbox" name="consent" value="yes" required />
-            <span>{SURVEY_CONSENT_TEXT} *</span>
+            <span>{form.consent} *</span>
           </label>
         </div>
         <button className="btn btn-primary" type="submit">
-          Request participation →
+          {form.submit}
         </button>
         <div className="form-note">
-          Or write to us directly: <a href={`mailto:${SURVEY_INBOX}`}>{SURVEY_INBOX}</a>
+          {form.directPrefix}
+          <a href={`mailto:${SURVEY_INBOX}`}>{inbox}</a>
         </div>
       </form>
 
       {composedHref && (
         <div className="form-success" role="status">
           <h3 ref={successHeadingRef} tabIndex={-1}>
-            Request prepared ✓
+            {form.success.title}
           </h3>
           <p>
-            Your email app has opened with the participation request addressed to{' '}
-            <b>{SURVEY_INBOX}</b>. Send it, and our benchmarking team will come back to you within
-            two business days.
+            {form.success.bodyBeforeInbox}
+            <b>{inbox}</b>
+            {form.success.bodyAfterInbox}
           </p>
           <p className="form-note">
-            Nothing opened? <a href={composedHref}>Open the email again</a> or write to{' '}
-            <a href={`mailto:${SURVEY_INBOX}`}>{SURVEY_INBOX}</a> directly.
+            {form.success.retryPrefix}
+            <a href={composedHref}>{form.success.retryLink}</a>
+            {form.success.retryMiddle}
+            <a href={`mailto:${SURVEY_INBOX}`}>{inbox}</a>
+            {form.success.retrySuffix}
           </p>
           <button className="btn btn-ghost-light" type="button" onClick={() => setComposedHref(null)}>
-            Edit the request
+            {form.success.edit}
           </button>
         </div>
       )}

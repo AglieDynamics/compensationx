@@ -1,4 +1,8 @@
-/** One participation request, as collected by the survey registration form. */
+/**
+ * One participation request, as collected by the survey registration form.
+ * Select values (industry, headcount, cycle) are the English option values in
+ * every language, so the team always receives the same vocabulary.
+ */
 export interface SurveyRequest {
   firstName: string;
   lastName: string;
@@ -9,15 +13,17 @@ export interface SurveyRequest {
   industry: string;
   headcount: string;
   cycle: string;
+  /** Page language the visitor used, e.g. "Spanish (es)" — the team replies in it. */
+  language: string;
+  /** Consent statement exactly as shown to the visitor, in their language. */
+  consent: string;
 }
-
-export const SURVEY_CONSENT_TEXT =
-  "I agree to be contacted about survey participation, and I understand submitted data is used only in anonymized, aggregated form under CryptoPayScale's confidentiality protocols.";
 
 /**
  * Builds the `mailto:` URL that opens the visitor's email client with a
- * pre-filled participation request. Uses CRLF line breaks (RFC 6068) and
- * percent-encodes every component so names with `&`, `?` or `#` survive.
+ * pre-filled participation request. Labels stay in English for the team; uses
+ * CRLF line breaks (RFC 6068) and percent-encodes every component so names
+ * with `&`, `?` or `#` and non-Latin scripts survive.
  */
 export function buildSurveyMailto(request: SurveyRequest, inbox: string): string {
   const subject = `Survey participation request — ${request.organization}`;
@@ -32,8 +38,9 @@ export function buildSurveyMailto(request: SurveyRequest, inbox: string): string
     `Industry: ${request.industry}`,
     `Employee headcount: ${request.headcount}`,
     `Cycle of interest: ${request.cycle}`,
+    `Language: ${request.language}`,
     '',
-    `Consent: ${SURVEY_CONSENT_TEXT}`,
+    `Consent: ${request.consent}`,
   ].join('\r\n');
 
   return `mailto:${inbox}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

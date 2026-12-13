@@ -1,3 +1,6 @@
+/** Production origin used for canonical URLs, hreflang alternates and Open Graph. */
+export const SITE_ORIGIN = 'https://cryptopayscale.io';
+
 /** Entry point into the platform — mirrors the original landing's primary CTA target. */
 export const PLATFORM_PATH = '/capital/cost-of-inaction';
 

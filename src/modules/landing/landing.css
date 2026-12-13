@@ -20,8 +20,12 @@
   --line-dark: rgba(159, 176, 201, 0.16);
   --max: 1180px;
   --radius: 14px;
+  /* Font stacks as tokens so localised pages can add script fallbacks (see survey.css). */
+  --font-display: 'Sora', sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
 
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-body);
   color: var(--ink);
   background: var(--paper);
   line-height: 1.6;
@@ -39,12 +43,12 @@
 .cps h2,
 .cps h3,
 .cps h4 {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   line-height: 1.12;
   letter-spacing: -0.015em;
 }
 .cps .mono {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
 }
 .cps .wrap {
   max-width: var(--max);
@@ -62,7 +66,7 @@
 
 /* ---------- eyebrow / section heads ---------- */
 .cps .eyebrow {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.22em;
@@ -137,7 +141,7 @@
   width: auto;
 }
 .cps .brand .word {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 17px;
   letter-spacing: -0.01em;
@@ -243,7 +247,7 @@
   padding: 150px 28px 90px;
 }
 .cps .hero-tag {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -287,7 +291,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 600;
   font-size: 15.5px;
   padding: 15px 30px;
@@ -331,14 +335,14 @@
   padding-right: 0;
 }
 .cps .hero-meta .k {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--slate-light);
 }
 .cps .hero-meta .v {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 16px;
   margin-top: 5px;
@@ -392,7 +396,7 @@
   transform: scaleX(1);
 }
 .cps .fail .num {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -423,7 +427,7 @@
   border-right: none;
 }
 .cps .stat .big {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-size: 42px;
   font-weight: 800;
   background: var(--grad);
@@ -433,7 +437,7 @@
   line-height: 1;
 }
 .cps .stat .lbl {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -443,11 +447,14 @@
 }
 .cps .takeaway {
   margin-top: 54px;
-  border-left: 3px solid;
+  /* Logical sides so the accent rule sits on the reading-start edge in RTL too. */
+  border-inline-start: 3px solid;
   border-image: var(--grad) 1;
   background: var(--paper-tint);
   padding: 26px 32px;
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: 0;
+  border-start-end-radius: var(--radius);
+  border-end-end-radius: var(--radius);
   font-size: 17.5px;
   font-weight: 500;
   max-width: 860px;
@@ -475,7 +482,7 @@
   grid-template-columns: 1.25fr 0.75fr;
 }
 .cps .prod-kicker {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -525,7 +532,7 @@
 }
 .cps .flow {
   margin-top: 26px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
   color: var(--cyan);
   background: rgba(34, 182, 245, 0.07);
@@ -566,7 +573,7 @@
   border-bottom: none;
 }
 .cps .panel .row .l {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   color: #fff;
 }
@@ -577,7 +584,7 @@
   font-size: 13.5px;
 }
 .cps .panel-title {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -604,7 +611,7 @@
   transform: translateY(-3px);
 }
 .cps .uc .k {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.2em;
   color: var(--cyan);
@@ -674,7 +681,7 @@
   padding: 12px;
 }
 .cps .q-pill {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(11px, 1.2vw, 13.5px);
   font-weight: 700;
   padding: 13px 16px;
@@ -715,7 +722,7 @@
 }
 .cps .q-zone {
   position: absolute;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -733,7 +740,7 @@
 }
 .cps .axis {
   position: absolute;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -794,7 +801,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 800;
   font-size: 16px;
   margin-bottom: 22px;
@@ -842,7 +849,7 @@
   transform: translateY(-3px);
 }
 .cps .engine .k {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 24px;
   font-weight: 600;
   background: var(--grad);
@@ -871,7 +878,7 @@
   margin-top: 56px;
 }
 .cps .loop .step {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -912,7 +919,7 @@
   box-shadow: 0 18px 44px rgba(11, 23, 48, 0.1);
 }
 .cps .layer-num {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -932,7 +939,7 @@
 }
 .cps .layer-role {
   margin-top: 18px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -994,7 +1001,7 @@
 }
 .cps .enroll-pill {
   flex: none;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -1010,13 +1017,13 @@
   color: var(--slate-light);
 }
 .cps .enroll-copy b {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 700;
   color: #fff;
 }
 .cps .enroll-cta {
   flex: none;
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;
   color: var(--cyan);
@@ -1042,7 +1049,7 @@
   box-shadow: 0 18px 44px rgba(11, 23, 48, 0.1);
 }
 .cps .metric .big {
-  font-family: 'Sora', sans-serif;
+  font-family: var(--font-display);
   font-size: 38px;
   font-weight: 800;
   background: var(--grad);
@@ -1052,7 +1059,7 @@
   line-height: 1;
 }
 .cps .metric .lbl {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;

@@ -48,7 +48,8 @@ export const router = createBrowserRouter(
   [
     // Public marketing pages — render standalone, outside the app shell.
     { path: '/', element: <Landing />, errorElement: <RouteError /> },
-    { path: '/survey', element: <Survey />, errorElement: <RouteError /> },
+    // /survey is English; /survey/es, /survey/zh, /survey/ar are the translations.
+    { path: '/survey/:locale?', element: <Survey />, errorElement: <RouteError /> },
     {
       // Platform — every authenticated/app surface lives under the side-nav shell,
       // gated behind the demo sign-in (RequireAuth renders AppLayout once unlocked).

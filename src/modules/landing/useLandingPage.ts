@@ -5,17 +5,27 @@ const NAV_SOLID_AFTER_PX = 40;
 const BACK_TO_TOP_AFTER_PX = 600;
 const LANDING_BODY_BG = '#060D1F';
 
+export interface PageLanguage {
+  /** BCP 47 tag applied to `<html lang>`. */
+  lang: string;
+  dir: 'ltr' | 'rtl';
+}
+
+/** Language of everything outside the localised survey page (index.html, the platform). */
+const SITE_LANGUAGE: PageLanguage = { lang: 'en', dir: 'ltr' };
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
  * Page-level behaviour shared by the public marketing pages (landing, survey):
- * document title, initial scroll position, nav/back-to-top scroll state, smooth
- * in-page scrolling, the dark page background, and reveal-on-scroll for every
- * `.reveal` element under the returned root ref.
+ * document title and language, initial scroll position, nav/back-to-top scroll
+ * state, smooth in-page scrolling, the dark page background, and reveal-on-scroll
+ * for every `.reveal` element under the returned root ref.
  */
-export function useLandingPage(title: string) {
+export function useLandingPage(title: string, language: PageLanguage = SITE_LANGUAGE) {
+  const { lang, dir } = language;
   const rootRef = useRef<HTMLDivElement>(null);
   const navigationType = useNavigationType();
   const [scrolled, setScrolled] = useState(false);
@@ -29,6 +39,18 @@ export function useLandingPage(title: string) {
       document.title = previousTitle;
     };
   }, [title]);
+
+  // A localised page may load from its own HTML (e.g. survey-ar.html: lang="ar" dir="rtl"),
+  // so reset to the site language on unmount rather than restoring what was there.
+  useEffect(() => {
+    const html = document.documentElement;
+    html.lang = lang;
+    html.dir = dir;
+    return () => {
+      html.lang = SITE_LANGUAGE.lang;
+      html.dir = SITE_LANGUAGE.dir;
+    };
+  }, [lang, dir]);
 
   // Link navigation between pages keeps the previous page's scroll offset; start
   // at the requested section (e.g. /#ecosystem from the survey nav) or at the top.
