@@ -125,7 +125,7 @@ export function Landing() {
         <div className="hero-bg" />
         <div className="hero-inner">
           <div className="hero-tag">
-            Compensation Intelligence · Blockchain · DeFi · FinTech · AI/ML · iGaming · PSPs · Web3
+            Compensation Intelligence · Blockchain · DeFi · FinTech · AI/ML · PSPs · Web3
           </div>
           <h1>
             The benchmark is where pay <span className="accent">stops being guesswork</span>
