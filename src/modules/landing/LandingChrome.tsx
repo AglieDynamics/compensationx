@@ -38,8 +38,10 @@ export function LandingNav({ page, scrolled }: { page: LandingPageId; scrolled: 
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
+  const navClass = [scrolled && 'scrolled', menuOpen && 'menu-open'].filter(Boolean).join(' ');
+
   return (
-    <nav className={scrolled ? 'scrolled' : undefined}>
+    <nav className={navClass || undefined}>
       <div className="nav-inner">
         <Brand page={page} onNavigate={closeMenu} />
         <div className={menuOpen ? 'nav-links open' : 'nav-links'}>
