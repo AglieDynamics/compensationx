@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Hourglass,
   Layers,
+  Network,
   LayoutDashboard,
   LayoutGrid,
   LineChart,
@@ -42,6 +43,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/pricing', label: 'Job Pricing', short: 'Pricing', icon: Tags, group: 'Operate' },
   { path: '/structure', label: 'Ranges Designer', short: 'Structure', icon: Ruler, group: 'Operate' },
   { path: '/employees', label: 'Employees & Architecture', short: 'Employees', icon: Users, group: 'Operate' },
+  { path: '/architecture', label: 'CPS Job Architecture', short: 'CPS Jobs', icon: Network, group: 'Operate' },
 
   // --- Benchmarking (v1) ---
   { path: '/dashboard', label: 'Summary Dashboard', short: 'Dashboard', icon: LayoutDashboard, group: 'Benchmarking' },

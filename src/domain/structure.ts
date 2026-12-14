@@ -38,6 +38,8 @@ export interface PricingIntake {
   businessUnit: string;
   replacement: boolean;
   mustHaveSkills: string;
+  /** CPS benchmark code the role is priced from (Module Design §3). Optional — older cases omit it. */
+  cpsCode?: string;
 }
 
 export interface PricingInputs {

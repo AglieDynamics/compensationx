@@ -6,7 +6,7 @@
 
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Employee, EmployeeDataset } from '@/domain/employee';
+import type { Employee, EmployeeDataset, JobArchitecture } from '@/domain/employee';
 import employeesJson from '@/data/employees.json';
 
 export type EmployeeSource = 'synthetic' | 'custom';
@@ -28,6 +28,7 @@ interface EmployeeState {
 
   setDataset: (ds: EmployeeDataset, source: EmployeeSource) => void;
   updateEmployee: (id: string, patch: Partial<Employee>) => void;
+  updateJobArchitecture: (id: string, patch: Partial<JobArchitecture>) => void;
   addEmployee: (e: Employee) => void;
   removeEmployee: (id: string) => void;
   resetToSynthetic: () => void;
@@ -50,6 +51,15 @@ export const useEmployeeStore = create<EmployeeState>()(
             ...s.dataset,
             meta: { ...s.dataset.meta, provenance: s.dataset.meta.provenance === 'ASSUMED' ? 'ASSUMED' : s.dataset.meta.provenance },
             employees: s.dataset.employees.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+          },
+        })),
+
+      updateJobArchitecture: (id, patch) =>
+        set((s) => ({
+          source: 'custom',
+          dataset: {
+            ...s.dataset,
+            jobArchitecture: s.dataset.jobArchitecture.map((j) => (j.id === id ? { ...j, ...patch } : j)),
           },
         })),
 
