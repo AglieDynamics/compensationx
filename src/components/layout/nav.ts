@@ -3,6 +3,7 @@ import {
   Calculator,
   ClipboardList,
   Coins,
+  DollarSign,
   Database,
   FileText,
   Gauge,
@@ -46,6 +47,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/architecture', label: 'CPS Job Architecture', short: 'CPS Jobs', icon: Network, group: 'Operate' },
 
   // --- Benchmarking (v1) ---
+  { path: '/market', label: 'CryptoPayScale Market', short: 'CPS Market', icon: DollarSign, group: 'Benchmarking' },
   { path: '/dashboard', label: 'Summary Dashboard', short: 'Dashboard', icon: LayoutDashboard, group: 'Benchmarking' },
   { path: '/worksheet', label: 'Benchmark Worksheet', short: 'Worksheet', icon: Table2, group: 'Benchmarking' },
   { path: '/summary', label: 'Executive Summary', short: 'Summary', icon: LineChart, group: 'Benchmarking' },

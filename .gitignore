@@ -27,3 +27,4 @@ Socialnew.jpeg
 # Vercel
 .vercel
 .gstack/
+.env*

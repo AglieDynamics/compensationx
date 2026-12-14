@@ -18,6 +18,7 @@ const BudgetSimulator = lazy(() =>
 );
 const CareerIssues = lazy(() => import('./modules/career/CareerIssues').then((m) => ({ default: m.CareerIssues })));
 const DataIngestion = lazy(() => import('./modules/data/DataIngestion').then((m) => ({ default: m.DataIngestion })));
+const CpsMarket = lazy(() => import('./modules/market/CpsMarket').then((m) => ({ default: m.CpsMarket })));
 const PulseSurvey = lazy(() => import('./modules/pulse/PulseSurvey').then((m) => ({ default: m.PulseSurvey })));
 
 // --- Capital Allocation (v2) ---
@@ -70,6 +71,7 @@ export const router = createBrowserRouter(
         { path: 'career', element: lazyRoute(<CareerIssues />) },
         { path: 'data', element: lazyRoute(<DataIngestion />) },
         { path: 'pulse', element: lazyRoute(<PulseSurvey />) },
+        { path: 'market', element: lazyRoute(<CpsMarket />) },
         { path: 'capital/inputs', element: lazyRoute(<InputsAssumptions />) },
         { path: 'capital/convexity', element: lazyRoute(<Convexity />) },
         { path: 'capital/value-density', element: lazyRoute(<ValueDensity />) },
