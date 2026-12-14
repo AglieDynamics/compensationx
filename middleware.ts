@@ -27,6 +27,7 @@ export const config = {
     '/career',
     '/data',
     '/pulse',
+    '/market',
     '/capital/:path*',
   ],
 };

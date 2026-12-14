@@ -33,6 +33,12 @@ interface RangeChartProps {
   unit: Unit;
   height?: number;
   targetLabel?: string;
+  /** Axis unit caption; defaults to the dataset unit (GND k / %). */
+  unitLabel?: string;
+  /** Market range only — hide the Your Firm and target series from the legend and tooltip. */
+  marketOnly?: boolean;
+  /** Percentiles the whiskers stand for (default 5th / 95th). */
+  extremes?: [number, number];
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -44,7 +50,7 @@ interface CustomizedLayerProps {
   offset?: { left: number; top: number; width: number; height: number };
 }
 
-export function RangeChart({ data, unit, height = 360, targetLabel = 'target' }: RangeChartProps) {
+export function RangeChart({ data, unit, height = 360, targetLabel = 'target', unitLabel, marketOnly = false, extremes = [5, 95] }: RangeChartProps) {
   const hasData = data.some(
     (d) => isNum(d.min) || isNum(d.max) || isNum(d.median) || isNum(d.firm) || isNum(d.tmp),
   );
@@ -137,7 +143,7 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target' }:
             />
             <Tooltip
               cursor={{ stroke: CHART.bandDark, strokeDasharray: '3 3' }}
-              content={<RangeTooltip unit={unit} targetLabel={targetLabel} />}
+              content={<RangeTooltip unit={unit} targetLabel={targetLabel} marketOnly={marketOnly} extremes={extremes} />}
             />
             <Customized component={MarketRangeLayer} />
             <Line
@@ -181,12 +187,12 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target' }:
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <RangeLegend unit={unit} targetLabel={targetLabel} />
+      <RangeLegend unit={unit} targetLabel={targetLabel} unitLabel={unitLabel} marketOnly={marketOnly} />
     </div>
   );
 }
 
-function RangeLegend({ unit, targetLabel }: { unit: Unit; targetLabel: string }) {
+function RangeLegend({ unit, targetLabel, unitLabel, marketOnly }: { unit: Unit; targetLabel: string; unitLabel?: string; marketOnly?: boolean }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[0.72rem] text-muted">
       <span className="inline-flex items-center gap-1.5">
@@ -201,6 +207,7 @@ function RangeLegend({ unit, targetLabel }: { unit: Unit; targetLabel: string })
         <span className="inline-block h-[2px] w-4" style={{ background: CHART.navy700 }} />
         Market median
       </span>
+      {!marketOnly && (<>
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block h-[2px] w-4" style={{ background: CHART.firm }} />
         <span className="inline-block -ml-3 h-2 w-2 rounded-full" style={{ background: CHART.firm }} />
@@ -210,7 +217,8 @@ function RangeLegend({ unit, targetLabel }: { unit: Unit; targetLabel: string })
         <span className="inline-block h-0 w-4 border-t-2 border-dashed" style={{ borderColor: CHART.tmp }} />
         Target ({targetLabel})
       </span>
-      <span className="ml-auto font-medium text-muted/80">Units: {unit === 'RATIO' ? '%' : 'GND k'}</span>
+      </>)}
+      <span className="ml-auto font-medium text-muted/80">Units: {unitLabel ?? (unit === 'RATIO' ? '%' : 'GND k')}</span>
     </div>
   );
 }
@@ -224,12 +232,16 @@ function RangeTooltip({
   label,
   unit,
   targetLabel,
+  marketOnly = false,
+  extremes = [5, 95],
 }: {
   active?: boolean;
   payload?: TooltipPayloadItem[];
   label?: string;
   unit: Unit;
   targetLabel: string;
+  marketOnly?: boolean;
+  extremes?: [number, number];
 }) {
   if (!active || !payload || payload.length === 0) return null;
   const p = payload[0]?.payload;
@@ -247,11 +259,13 @@ function RangeTooltip({
     <div className="rounded-lg border border-border bg-card px-3 py-2 text-[0.75rem] shadow-pop">
       <div className="mb-1 font-semibold text-ink">{label}</div>
       <div className="space-y-0.5">
-        {row('Market max (95th)', p.max)}
+        {p.max != null && row(`Market max (${extremes[1]}th)`, p.max)}
+        {p.q3 != null && marketOnly && row('Market 75th', p.q3)}
         {row('Market median', p.median, CHART.navy700)}
-        {row('Market min (5th)', p.min)}
-        {row('Your Firm', p.firm, CHART.firm)}
-        {row(`Target (${targetLabel})`, p.tmp, CHART.tmp)}
+        {p.q1 != null && marketOnly && row('Market 25th', p.q1)}
+        {p.min != null && row(`Market min (${extremes[0]}th)`, p.min)}
+        {!marketOnly && row('Your Firm', p.firm, CHART.firm)}
+        {!marketOnly && row(`Target (${targetLabel})`, p.tmp, CHART.tmp)}
       </div>
     </div>
   );
