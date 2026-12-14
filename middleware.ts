@@ -19,6 +19,7 @@ export const config = {
     '/pricing',
     '/structure',
     '/employees',
+    '/architecture',
     '/dashboard',
     '/worksheet',
     '/summary',

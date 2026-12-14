@@ -23,6 +23,9 @@ import type { ParseReport } from '@/lib/parseWorkbook';
 
 export type DatasetSource = 'seed' | 'uploaded';
 
+/** Benchmark of Record (default, T1 + T2) or Market Pulse (T2 + T3, always badged). */
+export type Lens = 'RECORD' | 'PULSE';
+
 /** Minimal structural validation so a corrupt/partial persisted dataset can't crash the app. */
 function isValidDataset(ds: unknown): ds is Dataset {
   if (!ds || typeof ds !== 'object') return false;
@@ -64,6 +67,7 @@ interface AppState {
   component: Component;
   levels: Level[];
   targetPercentile: number;
+  lens: Lens;
 
   setWeighting: (w: Weighting) => void;
   setPeriod: (p: Period) => void;
@@ -71,6 +75,7 @@ interface AppState {
   setLevels: (levels: Level[]) => void;
   toggleLevel: (level: Level) => void;
   setTargetPercentile: (p: number) => void;
+  setLens: (lens: Lens) => void;
   setActiveDataset: (ds: Dataset, source: DatasetSource, report?: ParseReport) => void;
   resetToSeed: () => void;
   setHasHydrated: (v: boolean) => void;
@@ -89,6 +94,7 @@ export const useAppStore = create<AppState>()(
       component: 'BASIC_SALARY',
       levels: [...LEVELS],
       targetPercentile: 0.5,
+      lens: 'RECORD',
 
       setWeighting: (weighting) => set({ weighting }),
       setPeriod: (period) => set({ period }),
@@ -102,6 +108,7 @@ export const useAppStore = create<AppState>()(
           return { levels: next.length ? LEVELS.filter((l) => next.includes(l)) : s.levels };
         }),
       setTargetPercentile: (targetPercentile) => set({ targetPercentile }),
+      setLens: (lens) => set({ lens }),
       setActiveDataset: (dataset, source, report) =>
         set({
           dataset,
@@ -126,6 +133,7 @@ export const useAppStore = create<AppState>()(
         component: s.component,
         levels: s.levels,
         targetPercentile: s.targetPercentile,
+        lens: s.lens,
         parseSummary: s.parseSummary,
         ...(s.source === 'uploaded' ? { dataset: s.dataset } : {}),
       }),
@@ -140,6 +148,7 @@ export const useAppStore = create<AppState>()(
           dataset: trustUpload ? (p.dataset as Dataset) : current.dataset,
           source: trustUpload ? 'uploaded' : 'seed',
           levels: sanitizeLevels(p.levels),
+          lens: p.lens === 'PULSE' ? 'PULSE' : 'RECORD',
         };
       },
       onRehydrateStorage: () => (state) => {

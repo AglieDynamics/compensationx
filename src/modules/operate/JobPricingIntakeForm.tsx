@@ -8,6 +8,8 @@ import { Select } from '@/components/ui/Select';
 import { LEVELS, LEVEL_LABELS, type Level } from '@/domain/levels';
 import { GEOGRAPHIES, JOB_FAMILIES, LEVEL_TO_GRADE } from '@/lib/assumptions';
 import type { PricingIntake } from '@/domain/structure';
+import { CpsJobPicker } from '@/components/cps/CpsJobPicker';
+import { cpsLevelsFor, platformLevelOf } from '@/lib/cps';
 
 interface IntakeFormProps {
   intake: PricingIntake;
@@ -30,6 +32,28 @@ const textCls =
 export function JobPricingIntakeForm({ intake, onChange }: IntakeFormProps) {
   return (
     <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="sm:col-span-2 lg:col-span-3">
+        <div className="flex flex-col gap-1">
+          <span className="text-[0.68rem] font-semibold uppercase tracking-wide text-muted">Start from a CPS benchmark job</span>
+          <CpsJobPicker
+            value={intake.cpsCode}
+            preferLevels={cpsLevelsFor(intake.level)}
+            onChange={(job) => {
+              if (!job) return onChange({ cpsCode: undefined });
+              const level = platformLevelOf(job.lvl);
+              onChange({
+                cpsCode: job.code,
+                title: job.title,
+                ...(level ? { level, grade: LEVEL_TO_GRADE[level] } : {}),
+              });
+            }}
+          />
+        </div>
+        {intake.cpsCode && !platformLevelOf(intake.cpsCode.split('.').pop() ?? '') && (
+          <p className="mt-1 text-[0.7rem] text-[#9A7212]">This job sits outside the five-level pricing axis (Executive / Support) — pick the career level to price against.</p>
+        )}
+      </div>
+
       <Field label="Role title">
         <input
           className={textCls}

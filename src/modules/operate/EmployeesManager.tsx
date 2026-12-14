@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { Download, RotateCcw, Upload } from 'lucide-react';
+import { Download, RotateCcw, Upload, Workflow } from 'lucide-react';
 import { ModuleShell } from '@/components/layout/ModuleShell';
 import { Card } from '@/components/ui/Card';
 import { KpiStrip, type KpiItem } from '@/components/ui/Kpi';
@@ -14,6 +14,10 @@ import { directComp, type Employee } from '@/domain/employee';
 import { formatCount, formatGndK } from '@/lib/format';
 import { useEmployeeStore } from '@/store/employeeStore';
 import { cn } from '@/lib/cn';
+import { valued } from '@/lib/provenance';
+import { cpsJob, cpsLevelsFor } from '@/lib/cps';
+import { CpsCode, CpsLevelChip } from '@/components/cps/CpsChips';
+import { SlotPanel } from '@/components/cps/SlotPanel';
 
 const ROW_LIMIT = 60;
 
@@ -35,6 +39,8 @@ export function EmployeesManager() {
   const source = useEmployeeStore((s) => s.source);
   const setDataset = useEmployeeStore((s) => s.setDataset);
   const updateEmployee = useEmployeeStore((s) => s.updateEmployee);
+  const updateJobArchitecture = useEmployeeStore((s) => s.updateJobArchitecture);
+  const [slotting, setSlotting] = useState<string | null>(null);
   const resetToSynthetic = useEmployeeStore((s) => s.resetToSynthetic);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -68,13 +74,20 @@ export function EmployeesManager() {
     [dataset, setDataset],
   );
 
+  const cpsByRole = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const j of dataset.jobArchitecture) if (j.benchmarkJobCode && cpsJob(j.benchmarkJobCode)) m.set(`${j.jobFamily}|${j.level}`, j.benchmarkJobCode);
+    return m;
+  }, [dataset.jobArchitecture]);
+  const slottedRoles = dataset.jobArchitecture.filter((j) => cpsJob(j.benchmarkJobCode)).length;
+
   const byLevel = LEVELS.map((l) => ({ level: l, n: employees.filter((e) => e.level === l).length }));
   const avgBase = employees.length ? employees.reduce((a, e) => a + e.basePay, 0) / employees.length : 0;
   const totalDirect = employees.reduce((a, e) => a + directComp(e), 0);
 
   const kpis: KpiItem[] = [
     { label: 'Headcount', value: formatCount(employees.length), sub: byLevel.map((b) => `${b.level} ${b.n}`).join(' · '), accent: 'navy' },
-    { label: 'Job families', value: formatCount(new Set(employees.map((e) => e.jobFamily)).size), accent: 'navy' },
+    { label: 'Job families', value: formatCount(new Set(employees.map((e) => e.jobFamily)).size), sub: `${slottedRoles} of ${dataset.jobArchitecture.length} roles on CPS codes`, accent: 'navy' },
     { label: 'Avg base pay', value: `${formatGndK(avgBase, 1)}`, sub: 'GND k / yr', accent: 'navy' },
     { label: 'Total direct comp', value: `${formatGndK(totalDirect, 0, true)}`, sub: 'GND k / yr', accent: 'navy' },
   ];
@@ -121,6 +134,7 @@ export function EmployeesManager() {
                 <TH className="bg-[#F0F2F6]">ID</TH>
                 <TH>Family</TH>
                 <TH>Level</TH>
+                <TH>CPS job</TH>
                 <TH>Grade</TH>
                 <TH>Geo</TH>
                 <TH align="right" className="border-l border-border">Base pay</TH>
@@ -134,6 +148,7 @@ export function EmployeesManager() {
                   <TD className="whitespace-nowrap font-medium text-ink">{e.displayName}</TD>
                   <TD className="text-ink-soft">{e.jobFamily}</TD>
                   <TD className="text-ink-soft">{e.level}</TD>
+                  <TD>{cpsByRole.get(`${e.jobFamily}|${e.level}`) ? <CpsCode code={cpsByRole.get(`${e.jobFamily}|${e.level}`)!} /> : <span className="text-[0.72rem] text-muted">Not slotted</span>}</TD>
                   <TD className="text-ink-soft">{e.grade}</TD>
                   <TD className="text-ink-soft">{e.geography}</TD>
                   <TD align="right" className="border-l border-border/60">
@@ -150,7 +165,7 @@ export function EmployeesManager() {
         </TableScroll>
       </Card>
 
-      <Card title="Job architecture" subtitle="Benchmark match confidence feeds the Range Confidence Index." flush>
+      <Card title="Job architecture" subtitle="Slot each role onto a CPS benchmark code (content match at the 75% gate + leveling check). The match score becomes the benchmark match confidence that feeds the Range Confidence Index." flush>
         <TableScroll>
           <Table caption="Job architecture">
             <THead sticky>
@@ -159,19 +174,73 @@ export function EmployeesManager() {
                 <TH>Level</TH>
                 <TH>Grade</TH>
                 <TH>Geography</TH>
+                <TH>CPS benchmark job</TH>
                 <TH align="right" className="border-l border-border">Benchmark match</TH>
+                <TH align="right" />
               </TR>
             </THead>
             <TBody>
-              {dataset.jobArchitecture.map((j) => (
-                <TR key={j.id}>
+              {dataset.jobArchitecture.map((j) => {
+                const job = cpsJob(j.benchmarkJobCode);
+                return (
+                <Fragment key={j.id}>
+                <TR>
                   <TD className="font-medium text-ink">{j.jobFamily}</TD>
                   <TD className="text-ink-soft">{j.level}</TD>
                   <TD className="text-ink-soft">{j.grade}</TD>
                   <TD className="text-ink-soft">{j.geography}</TD>
-                  <TD align="right" className="border-l border-border/60 tabular-nums">{(j.benchmarkMatchConfidence.value * 100).toFixed(0)}%</TD>
+                  <TD>
+                    {job ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[0.8rem] text-ink">{job.title}</span>
+                        <CpsCode code={job.code} />
+                        <CpsLevelChip level={job.lvl} />
+                      </div>
+                    ) : (
+                      <span className="text-[0.72rem] text-muted">Not slotted</span>
+                    )}
+                  </TD>
+                  <TD align="right" className="border-l border-border/60 tabular-nums" title={j.benchmarkMatchConfidence.note}>
+                    {(j.benchmarkMatchConfidence.value * 100).toFixed(0)}%
+                    <span className="ml-1 text-[0.65rem] uppercase text-muted">{j.benchmarkMatchConfidence.provenance === 'ASSUMED' ? 'assumed' : 'slotted'}</span>
+                  </TD>
+                  <TD align="right">
+                    <button
+                      type="button"
+                      onClick={() => setSlotting(slotting === j.id ? null : j.id)}
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[0.72rem] font-medium text-ink-soft hover:border-navy-500/40 hover:text-navy-700"
+                    >
+                      <Workflow size={12} /> {job ? 'Re-slot' : 'Slot to CPS'}
+                    </button>
+                  </TD>
                 </TR>
-              ))}
+                {slotting === j.id && (
+                  <TR>
+                    <TD colSpan={7} className="bg-bg/60">
+                      <SlotPanel
+                        preferLevels={cpsLevelsFor(j.level)}
+                        expectLevel={j.level}
+                        initialTitle={`${j.jobFamily} ${LEVEL_LABELS[j.level]}`}
+                        confirmLabel="Save CPS slot"
+                        onCancel={() => setSlotting(null)}
+                        onConfirm={(r) => {
+                          updateJobArchitecture(j.id, {
+                            benchmarkJobCode: r.job.code,
+                            benchmarkMatchConfidence: valued(
+                              r.pct / 100,
+                              'ENTERED',
+                              `CPS content match ${r.pct}% (${r.band}) to ${r.job.code}${r.derivedLevel ? ` · leveling ${r.derivedLevel}` : ''}`,
+                            ),
+                          });
+                          setSlotting(null);
+                        }}
+                      />
+                    </TD>
+                  </TR>
+                )}
+                </Fragment>
+                );
+              })}
             </TBody>
           </Table>
         </TableScroll>

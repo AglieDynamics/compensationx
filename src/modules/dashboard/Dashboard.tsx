@@ -10,7 +10,9 @@ import {
 import { Card } from '@/components/ui/Card';
 import { KpiStrip, type KpiItem } from '@/components/ui/Kpi';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { DerivedTag } from '@/components/ui/Badge';
+import { Badge, DerivedTag, IllustrativeTag } from '@/components/ui/Badge';
+import { Segmented } from '@/components/ui/Segmented';
+import { Table, TableScroll, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { RangeChart, type RangePoint } from '@/components/charts/RangeChart';
 import { DistributionBars } from '@/components/charts/DistributionBars';
 import { PercentileTable } from './PercentileTable';
@@ -23,8 +25,10 @@ import {
   ragStatus,
   tmpAt,
 } from '@/lib/benchmark';
-import { formatCompaRatio, formatCount, formatPercentileLabel } from '@/lib/format';
-import { useActiveTable, useAppStore } from '@/store/useAppStore';
+import { formatCompaRatio, formatCount, formatPercentileLabel, formatValue } from '@/lib/format';
+import { DIVERGENCE_THRESHOLD, lensDivergence, pulseValueAt, resolvePulse, type DivergenceRow } from '@/lib/lens';
+import type { ComponentTable } from '@/domain/types';
+import { useActiveTable, useAppStore, type Lens } from '@/store/useAppStore';
 
 export function Dashboard() {
   const meta = useAppStore((s) => s.dataset.meta);
@@ -34,7 +38,16 @@ export function Dashboard() {
   const component = useAppStore((s) => s.component);
   const levels = useAppStore((s) => s.levels);
   const tmp = useAppStore((s) => s.targetPercentile);
-  const table = useActiveTable();
+  const recordTable = useActiveTable();
+  const dataset = useAppStore((s) => s.dataset);
+  const source = useAppStore((s) => s.source);
+  const lens = useAppStore((s) => s.lens);
+  const setLens = useAppStore((s) => s.setLens);
+  const pulse = useMemo(() => resolvePulse(dataset, source, period, component), [dataset, source, period, component]);
+  const isPulse = lens === 'PULSE';
+  const table: ComponentTable | undefined = isPulse ? pulse?.table : recordTable;
+  // Your Firm always comes from the firm's own data (the record table), whichever lens prices the market.
+  const firmTable = recordTable ?? table;
 
   const subLevels = useMemo<SubLevel[]>(
     () => LEVELS.filter((l) => levels.includes(l)).flatMap((l) => [...subLevelsOf(l)]),
@@ -47,9 +60,11 @@ export function Dashboard() {
       .map((sl) => {
         const row = table.rows[sl];
         if (!row) return null;
-        const box = quartileBox(row);
-        const firm = row.firm.median;
-        const tmpVal = tmpAt(row, tmp);
+        const box = isPulse
+          ? { min: null, q1: pulseValueAt(row, 0.25), median: pulseValueAt(row, 0.5), q3: pulseValueAt(row, 0.75), max: null }
+          : quartileBox(row);
+        const firm = firmTable?.rows[sl]?.firm.median ?? row.firm.median;
+        const tmpVal = isPulse ? pulseValueAt(row, tmp) : tmpAt(row, tmp);
         return {
           name: subLevelLabel(sl),
           min: box.min,
@@ -63,19 +78,26 @@ export function Dashboard() {
         } satisfies RangePoint;
       })
       .filter((d): d is RangePoint => d !== null);
-  }, [table, subLevels, tmp]);
+  }, [table, firmTable, subLevels, tmp, isPulse]);
 
-  const overall = table ? overallCompaRatio(table, tmp) : null;
+  const overall = !isPulse && table ? overallCompaRatio(table, tmp) : null;
+  const divergence = useMemo(
+    () => (pulse && recordTable ? lensDivergence(recordTable, pulse.table, subLevels) : []),
+    [pulse, recordTable, subLevels],
+  );
+  const flagged = divergence.filter((d) => d.signal && d.signal !== 'aligned').length;
 
   const kpis: KpiItem[] = [
-    { label: 'Participating firms', value: formatCount(meta.participatingFirms), accent: 'navy' },
+    isPulse
+      ? { label: 'Lens', value: 'Market Pulse', sub: 'Individuals (T2 + T3) · employer never published', accent: 'navy' }
+      : { label: 'Participating firms', value: formatCount(meta.participatingFirms), accent: 'navy' },
     { label: 'Market incumbents', value: formatCount(meta.marketIncumbents), accent: 'navy' },
     { label: 'Your Firm incumbents', value: formatCount(meta.yourFirmIncumbents), accent: 'navy' },
     { label: 'Target percentile', value: formatPercentileLabel(tmp), accent: 'navy' },
     {
       label: 'Overall compa-ratio',
       value: overall != null ? formatCompaRatio(overall) : '—',
-      sub: overall != null ? `vs market ${formatPercentileLabel(tmp)}` : 'Headcount-weighted',
+      sub: isPulse ? 'Record lens only' : overall != null ? `vs market ${formatPercentileLabel(tmp)}` : 'Headcount-weighted',
       // Informational ratio, not a RAG signal — keep it brand-navy (avoid amber overload).
       accent: 'navy',
     },
@@ -88,7 +110,7 @@ export function Dashboard() {
   }));
 
   const componentLabel = COMPONENT_LABELS[component];
-  const subtitle = `${componentLabel} · ${weighting === 'FIRM' ? 'Firm-weighted' : 'Incumbent-weighted'} · ${period === 'TARGET' ? `${meta.reportYear} target` : `${meta.reportYear - 1} actual`}`;
+  const subtitle = `${isPulse ? 'Market Pulse' : 'Benchmark of Record'} · ${componentLabel} · ${isPulse || weighting === 'INCUMBENT' ? 'Incumbent-weighted' : 'Firm-weighted'} · ${period === 'TARGET' ? `${meta.reportYear} target` : `${meta.reportYear - 1} actual`}`;
 
   return (
     <ModuleShell
@@ -97,7 +119,17 @@ export function Dashboard() {
       module={1}
       controls={
         <>
-          <WeightingToggle />
+          <Segmented<Lens>
+            ariaLabel="Benchmark lens"
+            size="sm"
+            value={lens}
+            onChange={setLens}
+            options={[
+              { value: 'RECORD', label: 'Benchmark of Record', title: 'Organizations (T1) + verified individuals (T2). Default lens.' },
+              { value: 'PULSE', label: 'Market Pulse', title: 'Verified + attested individuals (T2 + T3). P25/P50/P75 only.' },
+            ]}
+          />
+          {!isPulse && <WeightingToggle />}
           <PeriodToggle />
           <ComponentSegmented />
           <LevelChips />
@@ -107,23 +139,56 @@ export function Dashboard() {
     >
       <KpiStrip items={kpis} />
 
+      {isPulse && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#e0a93b]/40 bg-[#e0a93b]/[0.08] px-3 py-2 text-[0.78rem] text-ink-soft">
+          <Badge variant="amber">Market Pulse</Badge>
+          {pulse?.illustrative && <IllustrativeTag />}
+          <span>
+            Individual-sourced lens: incumbent-weighted, P25/P50/P75 only, no extremes. Shown beside — never merged into — the Benchmark of Record.
+            {pulse?.illustrative && ' Demo shaping until live pulse cells are released from the Benchmark Module.'}
+          </span>
+        </div>
+      )}
+
       <Card
         title={`Market range by sublevel — ${componentLabel}`}
-        subtitle="Market range (min–max whisker, 25th–75th box, median tick) with Your Firm and target percentile overlaid."
-        right={table?.derived ? <DerivedTag title={table.note} /> : undefined}
+        subtitle={
+          isPulse
+            ? 'Market Pulse box (25th–75th, median tick) with Your Firm overlaid. Target percentile shown only inside P25–P75.'
+            : 'Market range (min–max whisker, 25th–75th box, median tick) with Your Firm and target percentile overlaid.'
+        }
+        right={
+          isPulse ? (
+            <span className="flex gap-1"><Badge variant="amber">Market Pulse</Badge>{pulse?.illustrative && <IllustrativeTag />}</span>
+          ) : table?.derived ? (
+            <DerivedTag title={table.note} />
+          ) : undefined
+        }
       >
         {table ? (
           <RangeChart data={rangeData} unit={table.unit} targetLabel={formatPercentileLabel(tmp)} />
         ) : (
-          <EmptyState message={`No ${componentLabel} data for ${weighting === 'FIRM' ? 'firm' : 'incumbent'}-weighted ${period.toLowerCase()}. Ingest the source workbook to populate this combination.`} />
+          <EmptyState message={isPulse ? `No Market Pulse cells for ${componentLabel} (${period.toLowerCase()}). Pulse cells arrive from the Benchmark Module once a cell reaches 15 verified-or-corroborated individuals.` : `No ${componentLabel} data for ${weighting === 'FIRM' ? 'firm' : 'incumbent'}-weighted ${period.toLowerCase()}. Ingest the source workbook to populate this combination.`} />
         )}
       </Card>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        {isPulse ? (
+          <Card
+            className="xl:col-span-2"
+            title="Lens divergence — Pulse vs Record median"
+            subtitle={`Cells where the lenses differ by ${(DIVERGENCE_THRESHOLD * 100).toFixed(0)}% or more are flagged: the market is moving faster than the last cycle captured.`}
+            right={flagged > 0 ? <Badge variant="amber">{flagged} signal{flagged === 1 ? '' : 's'}</Badge> : undefined}
+            flush
+          >
+            <DivergenceTable rows={divergence} unit={table?.unit ?? 'GND_K'} />
+          </Card>
+        ) : (
         <Card
           className="xl:col-span-2"
           title="Percentile-differentiated benchmark"
           subtitle="Your Firm max/median/min against the market percentile curve."
+          right={flagged > 0 ? <Badge variant="amber" title="Switch to Market Pulse to see the divergence detail">{flagged} pulse divergence signal{flagged === 1 ? '' : 's'}</Badge> : undefined}
         >
           {table && subLevels.length > 0 ? (
             <PercentileTable table={table} subLevels={subLevels} targetPercentile={tmp} />
@@ -131,6 +196,7 @@ export function Dashboard() {
             <EmptyState compact message="No data for this selection." />
           )}
         </Card>
+        )}
 
         <Card
           title="Incumbent distribution"
@@ -140,5 +206,41 @@ export function Dashboard() {
         </Card>
       </div>
     </ModuleShell>
+  );
+}
+
+const SIGNAL_LABEL: Record<NonNullable<DivergenceRow['signal']>, { text: string; variant: 'amber' | 'red' | 'green' }> = {
+  'pulse-above': { text: 'Pulse above record', variant: 'amber' },
+  'pulse-below': { text: 'Pulse below record', variant: 'red' },
+  aligned: { text: 'Aligned', variant: 'green' },
+};
+
+function DivergenceTable({ rows, unit }: { rows: DivergenceRow[]; unit: ComponentTable['unit'] }) {
+  if (!rows.length) return <EmptyState compact message="No record and pulse cells to compare for this selection." />;
+  return (
+    <TableScroll>
+      <Table caption="Lens divergence">
+        <THead>
+          <TR>
+            <TH>Sublevel</TH>
+            <TH align="right">Record median</TH>
+            <TH align="right">Pulse median</TH>
+            <TH align="right">Δ</TH>
+            <TH>Signal</TH>
+          </TR>
+        </THead>
+        <TBody>
+          {rows.map((r) => (
+            <TR key={r.subLevel}>
+              <TD className="font-medium text-ink">{subLevelLabel(r.subLevel)}</TD>
+              <TD align="right" className="tabular-nums">{r.recordMedian != null ? formatValue(r.recordMedian, unit) : '—'}</TD>
+              <TD align="right" className="tabular-nums">{r.pulseMedian != null ? formatValue(r.pulseMedian, unit) : '—'}</TD>
+              <TD align="right" className="tabular-nums">{r.deltaPct != null ? `${r.deltaPct >= 0 ? '+' : ''}${(r.deltaPct * 100).toFixed(1)}%` : '—'}</TD>
+              <TD>{r.signal ? <Badge variant={SIGNAL_LABEL[r.signal].variant}>{SIGNAL_LABEL[r.signal].text}</Badge> : '—'}</TD>
+            </TR>
+          ))}
+        </TBody>
+      </Table>
+    </TableScroll>
   );
 }

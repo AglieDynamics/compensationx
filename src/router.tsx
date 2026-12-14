@@ -32,6 +32,7 @@ const CapitalBrief = lazy(() => import('./modules/capital/CapitalBrief').then((m
 // --- Operate (v3) ---
 const JobPricing = lazy(() => import('./modules/operate/JobPricing').then((m) => ({ default: m.JobPricing })));
 const RangesDesigner = lazy(() => import('./modules/operate/RangesDesigner').then((m) => ({ default: m.RangesDesigner })));
+const CpsArchitecture = lazy(() => import('./modules/architecture/CpsArchitecture').then((m) => ({ default: m.CpsArchitecture })));
 const EmployeesManager = lazy(() => import('./modules/operate/EmployeesManager').then((m) => ({ default: m.EmployeesManager })));
 
 // --- Incentive Design (Synthetic Equity module) ---
@@ -61,6 +62,7 @@ export const router = createBrowserRouter(
         { path: 'pricing', element: lazyRoute(<JobPricing />) },
         { path: 'structure', element: lazyRoute(<RangesDesigner />) },
         { path: 'employees', element: lazyRoute(<EmployeesManager />) },
+        { path: 'architecture', element: lazyRoute(<CpsArchitecture />) },
         { path: 'dashboard', element: lazyRoute(<Dashboard />) },
         { path: 'worksheet', element: lazyRoute(<Worksheet />) },
         { path: 'summary', element: lazyRoute(<ExecutiveSummary />) },

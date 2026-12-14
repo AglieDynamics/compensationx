@@ -186,9 +186,22 @@ export interface PulseDataset {
   responses: PulseResponse[];
 }
 
+/**
+ * Market Pulse lens (Module Design §7): individual-sourced (T2 + T3) cuts,
+ * incumbent-weighted only, P25/P50/P75 only — never merged into record cuts.
+ * Row stats carry no min/max; percentiles hold only the 0.25/0.50/0.75 keys.
+ */
+export interface PulseLens {
+  illustrative: boolean;
+  note?: string;
+  tables: ComponentTable[];
+}
+
 export interface Dataset {
   meta: ReportScope;
+  /** Benchmark of Record cuts (T1 + T2) — the default lens in every product. */
   tables: ComponentTable[];
+  pulseLens?: PulseLens;
   distribution: IncumbentDistribution;
   yoy?: YoYReference;
   growth?: GrowthReference;
