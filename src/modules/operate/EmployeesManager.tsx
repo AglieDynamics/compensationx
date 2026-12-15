@@ -15,7 +15,7 @@ import { formatCount, formatGndK } from '@/lib/format';
 import { useEmployeeStore } from '@/store/employeeStore';
 import { cn } from '@/lib/cn';
 import { valued } from '@/lib/provenance';
-import { cpsJob, cpsLevelsFor } from '@/lib/cps';
+import { cpsJob } from '@/lib/cps';
 import { CpsCode, CpsLevelChip } from '@/components/cps/CpsChips';
 import { SlotPanel } from '@/components/cps/SlotPanel';
 
@@ -203,6 +203,7 @@ export function EmployeesManager() {
                   <TD align="right" className="border-l border-border/60 tabular-nums" title={j.benchmarkMatchConfidence.note}>
                     {(j.benchmarkMatchConfidence.value * 100).toFixed(0)}%
                     <span className="ml-1 text-[0.65rem] uppercase text-muted">{j.benchmarkMatchConfidence.provenance === 'ASSUMED' ? 'assumed' : 'slotted'}</span>
+                    {j.benchmarkMatchConfidence.note?.includes('FLAGGED') && <Badge variant="amber" className="ml-1" title="Leveling check disagrees with the matched job by more than two spine steps">Review</Badge>}
                   </TD>
                   <TD align="right">
                     <button
@@ -218,9 +219,7 @@ export function EmployeesManager() {
                   <TR>
                     <TD colSpan={7} className="bg-bg/60">
                       <SlotPanel
-                        preferLevels={cpsLevelsFor(j.level)}
                         expectLevel={j.level}
-                        initialTitle={`${j.jobFamily} ${LEVEL_LABELS[j.level]}`}
                         confirmLabel="Save CPS slot"
                         onCancel={() => setSlotting(null)}
                         onConfirm={(r) => {
@@ -229,7 +228,7 @@ export function EmployeesManager() {
                             benchmarkMatchConfidence: valued(
                               r.pct / 100,
                               'ENTERED',
-                              `CPS content match ${r.pct}% (${r.band}) to ${r.job.code}${r.derivedLevel ? ` · leveling ${r.derivedLevel}` : ''}`,
+                              `CPS content match ${r.pct}% (${r.band}) to ${r.job.code} · leveling ${r.derivedLevel}, ${r.levelDistance} spine steps${r.flagged ? ' · FLAGGED for review' : ''}`,
                             ),
                           });
                           setSlotting(null);

@@ -134,23 +134,14 @@ function getMatcher() {
 export type CpsMatch = EngineMatch<CpsJob>;
 
 /**
- * Content test (design §5): score a role description against catalog job
- * descriptions, title-agnostic. ≥75 auto-confirms, 60–74 goes to review,
- * <60 resolves leveling-first. Content decides the ranking; `preferLevels`
- * only guarantees the best candidates on those grid levels are listed too.
+ * Content test (design §5) — exactly as in the Benchmark MVP: score the role
+ * description (title only as a hint) against every catalog job description and
+ * return the top candidates by similarity. Content alone decides the ranking.
+ * ≥75% good match · 60–74% review band · <60% leveling-first.
  */
-export function matchRole(
-  description: string,
-  opts: { titleHint?: string; topN?: number; preferLevels?: string[] } = {},
-): CpsMatch[] {
-  const topN = opts.topN ?? 5;
+export function matchRole(description: string, opts: { titleHint?: string; topN?: number } = {}): CpsMatch[] {
   if (description.trim().length < MIN_DESCRIPTION_CHARS) return [];
-  const all = getMatcher()(description, opts.titleHint ?? '', CPS_JOBS.length);
-  const top = all.slice(0, topN);
-  const prefer = opts.preferLevels?.length ? new Set(opts.preferLevels) : null;
-  if (!prefer || top.some((m) => prefer.has(m.job.lvl))) return top;
-  const extra = all.filter((m) => prefer.has(m.job.lvl)).slice(0, 2);
-  return [...top.slice(0, Math.max(0, topN - extra.length)), ...extra];
+  return getMatcher()(description, opts.titleHint ?? '', opts.topN ?? 5);
 }
 
 /** Lower-case and flatten punctuation so 'smart contract' finds 'Smart-Contract'. */
@@ -172,7 +163,7 @@ export function spineDistance(a: string, b: string): number | null {
 
 export const LEVEL_AGREEMENT_MAX_SPINE_STEPS: number = PUBLICATION_RULES.levelAgreementMaxSpineSteps;
 
-/** True when the derived level agrees with the slotted job's level within the allowed step. */
+/** True when the derived level agrees with the slotted job's level within the allowed spine steps. Disagreement flags for review — it never blocks. */
 export function levelsAgree(slotted: string, derived: string): boolean {
   const d = spineDistance(slotted, derived);
   return d != null && d <= LEVEL_AGREEMENT_MAX_SPINE_STEPS;

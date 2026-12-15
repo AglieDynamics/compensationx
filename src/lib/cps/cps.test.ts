@@ -39,13 +39,11 @@ describe('CPS job architecture', () => {
     expect(r[0]?.band).toBe('auto');
   });
 
-  it('keeps content first but lists candidates on the preferred grid levels', () => {
-    const desc = 'Develops corporate strategy analysis, market sizing and business cases for leadership.';
-    const plain = matchRole(desc);
-    const r = matchRole(desc, { preferLevels: ['M5'] });
-    expect(r[0]?.job.code).toBe(plain[0]?.job.code);
-    expect(r.some((m) => m.job.lvl === 'M5')).toBe(true);
+  it('ranks by content alone, top five, like the MVP', () => {
+    const r = matchRole('Develops corporate strategy analysis, market sizing and business cases for leadership.');
     expect(r).toHaveLength(5);
+    expect(r[0]?.job.title).toBe('Strategy Analyst');
+    expect(r.map((m) => m.pct)).toEqual([...r.map((m) => m.pct)].sort((a, b) => b - a));
   });
 
   it('searches across punctuation', () => {

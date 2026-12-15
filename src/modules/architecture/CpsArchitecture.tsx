@@ -227,23 +227,22 @@ function SlotTab() {
   return (
     <div className="space-y-4">
       <p className="max-w-3xl text-[0.8rem] leading-relaxed text-ink-soft">
-        Two independent tests. The content match scores the description against catalog job descriptions — at or above {MATCH_BANDS.AUTO}% the slot auto-confirms;
-        {' '}{MATCH_BANDS.REVIEW}–{MATCH_BANDS.AUTO - 1}% goes to review with the candidates side by side; below {MATCH_BANDS.REVIEW}% the leveling check comes first.
-        The leveling check must agree with the slotted level within two spine steps.
+        The two-test gate. Test one — content match: the description is scored against every catalog job description and you pick the job that
+        covers ≥{MATCH_BANDS.AUTO}% of the role ({MATCH_BANDS.REVIEW}–{MATCH_BANDS.AUTO - 1}% review band, below {MATCH_BANDS.REVIEW}% leveling-first).
+        Test two — the six-factor leveling check, always required: it must agree with the matched job within two spine steps, otherwise the slot is flagged for review.
       </p>
       {result ? (
         <div className="space-y-3 rounded-lg border border-brand-green/30 bg-brand-green/[0.05] p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="green">Slotted</Badge>
+            {result.flagged ? <Badge variant="amber">Slotted with flag</Badge> : <Badge variant="green">Slotted</Badge>}
             <span className="text-[0.9rem] font-semibold text-ink">{result.job.title}</span>
             <CpsCode code={result.job.code} />
             <CpsLevelChip level={result.job.lvl} />
             <MatchBandBadge pct={result.pct} band={result.band} />
-            {result.derivedLevel && (
-              <span className="text-[0.75rem] text-muted">
-                derived <span className="font-mono">{result.derivedLevel}</span>
-              </span>
-            )}
+            <span className="text-[0.75rem] text-muted">
+              derived <span className="font-mono">{result.derivedLevel}</span> · {result.levelDistance} spine step{result.levelDistance === 1 ? '' : 's'}
+            </span>
+            {result.flagged && <Badge variant="amber">Flagged for review — levels disagree</Badge>}
           </div>
           <p className="text-[0.78rem] text-ink-soft">{result.job.desc}</p>
           <div className="flex flex-wrap gap-2">
