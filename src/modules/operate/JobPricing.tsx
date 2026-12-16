@@ -36,6 +36,12 @@ import { usePricingStore } from '@/store/pricingStore';
 import { formatCompaRatio, formatGndK, formatPct, formatPercentileLabel, NA } from '@/lib/format';
 import { JobPricingIntakeForm } from './JobPricingIntakeForm';
 import { JobPricingSession } from './JobPricingSession';
+import { cellFor, cpsValueAt, fromUsdAnnual, usdFmt } from '@/lib/cpsMarket';
+import { useCpsComparison } from '@/lib/useCpsComparison';
+import { cpsJob } from '@/lib/cps';
+import { FxNote, feedProblem } from '@/components/cps/CpsMarketBits';
+import { CpsLevelChip } from '@/components/cps/CpsChips';
+import type { Provenance } from '@/lib/provenance';
 
 const isNum = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -57,6 +63,7 @@ const DEFAULT_INPUTS: PricingInputs = {
   adjustmentPremium: 0,
   candidatePremium: 0,
   useStretch: false,
+  marketSource: 'survey',
 };
 
 /** The six on-page sections, in render order, each paired with its anchor id. */
@@ -101,9 +108,27 @@ export function JobPricing() {
   const attachedPlan = equityPlans.find((p) => p.id === equityPlanId);
   const attachedScore = attachedPlan ? scorePlan(attachedPlan) : null;
 
+  // CryptoPayScale market for the picked CPS job (USD), converted to dataset k/yr for pricing.
+  const cmp = useCpsComparison();
+  const cpsPicked = cpsJob(intake.cpsCode);
+  const cpsCell = cpsPicked ? cellFor(cmp.dash, cpsPicked.lvl) : undefined;
+  const cpsIssue = !cpsPicked ? 'Pick a CPS benchmark job in the intake to price against the CryptoPayScale market.' : (feedProblem(cmp) ?? (cpsCell ? null : `${cpsPicked.lvl} is not published in the latest CryptoPayScale cycle.`));
+  const cpsProvenance: Provenance = cmp.bundle?.synthetic || (cmp.fxModeled && cmp.fxDefault) ? 'ASSUMED' : cmp.fxModeled ? 'ENTERED' : 'MEASURED';
+  const useCps = inputs.marketSource === 'cps' && !cpsIssue;
+  const cpsMarketAt = useMemo(
+    () =>
+      useCps
+        ? (p: number) => {
+            const v = fromUsdAnnual(cpsValueAt(cpsCell, p), cmp.currency, cmp.fxToUsd);
+            return v == null ? null : { value: v, provenance: cpsProvenance };
+          }
+        : undefined,
+    [useCps, cpsCell, cmp.currency, cmp.fxToUsd, cpsProvenance],
+  );
+
   const result = useMemo<PricingResult>(
-    () => priceRole(intake, inputs, ctx.surveyDataset, ctx.assumptions, ctx.employees, ctx.publishedStructure),
-    [intake, inputs, ctx.surveyDataset, ctx.assumptions, ctx.employees, ctx.publishedStructure],
+    () => priceRole(intake, inputs, ctx.surveyDataset, ctx.assumptions, ctx.employees, ctx.publishedStructure, cpsMarketAt),
+    [intake, inputs, ctx.surveyDataset, ctx.assumptions, ctx.employees, ctx.publishedStructure, cpsMarketAt],
   );
 
   // Match confidence: average JobArchitecture benchmark match at this level (rendered, not recomputed).
@@ -116,6 +141,7 @@ export function JobPricing() {
   // Raw posture-percentile survey reference (before the manual adjustment premium), for the Match card.
   const posturePctile = useMemo(() => {
     const p = POSTURE_PERCENTILE[inputs.posture];
+    if (cpsMarketAt) return { percentile: p, ref: cpsMarketAt(p) };
     const ref = marketReference(ctx.surveyDataset, ctx.assumptions, {
       level: intake.level,
       geography: intake.geography,
@@ -123,7 +149,7 @@ export function JobPricing() {
       percentile: p,
     });
     return { percentile: p, ref };
-  }, [inputs.posture, intake.level, intake.geography, intake.jobFamily, ctx.surveyDataset, ctx.assumptions]);
+  }, [inputs.posture, intake.level, intake.geography, intake.jobFamily, ctx.surveyDataset, ctx.assumptions, cpsMarketAt]);
 
   const noSurveyMatch = !isNum(result.marketReference) && !isNum(posturePctile.ref?.value ?? null);
 
@@ -215,6 +241,18 @@ export function JobPricing() {
           ]}
         />
       </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-[0.68rem] font-semibold uppercase tracking-wide text-muted">Market</span>
+        <Segmented<'survey' | 'cps'>
+          ariaLabel="Market source"
+          value={useCps ? 'cps' : 'survey'}
+          onChange={(marketSource) => updateInputs({ marketSource })}
+          options={[
+            { value: 'survey', label: 'Survey' },
+            { value: 'cps', label: 'CryptoPayScale', disabled: !!cpsIssue },
+          ]}
+        />
+      </div>
       <PremiumStepper
         label="Adjustment premium"
         value={inputs.adjustmentPremium}
@@ -271,12 +309,12 @@ export function JobPricing() {
           id="pricing-match"
           className="scroll-mt-28"
           title="2 · Benchmark match"
-          subtitle="Matched survey reference at the posture percentile, with the manual adjustment premium."
+          subtitle="Market reference at the posture percentile — the GND survey, or the CryptoPayScale cell of the picked CPS job — with the manual adjustment premium."
           right={posturePctile.ref ? <ProvenanceChip provenance={posturePctile.ref.provenance} /> : undefined}
         >
           <div className="space-y-3">
             <MatchRow
-              label={`Survey ${formatPercentileLabel(posturePctile.percentile)} (${inputs.posture})`}
+              label={`${useCps ? 'CryptoPayScale' : 'Survey'} ${formatPercentileLabel(posturePctile.percentile)} (${inputs.posture})`}
               value={formatGndK(posturePctile.ref?.value ?? null, 2)}
               unit="GND k"
             />
@@ -285,6 +323,15 @@ export function JobPricing() {
               value={formatGndK(result.marketReference, 2)}
               unit="GND k"
               emphasize
+            />
+            <CpsMarketPanel
+              level={cpsPicked?.lvl}
+              cell={cpsCell}
+              issue={cpsIssue}
+              active={useCps}
+              toLocal={(usd) => fromUsdAnnual(usd, cmp.currency, cmp.fxToUsd)}
+              fx={<FxNote cmp={cmp} />}
+              synthetic={!!cmp.bundle?.synthetic}
             />
             <div className="flex items-center justify-between border-t border-border pt-3">
               <div>
@@ -591,4 +638,49 @@ function formatSignedPctLabel(fraction: number): string {
   const pct = Math.round(fraction * 100);
   if (pct === 0) return '+0%';
   return pct > 0 ? `+${pct}%` : `−${Math.abs(pct)}%`;
+}
+
+/** CryptoPayScale P25/P50/P75 for the picked CPS job, in USD and dataset currency. */
+function CpsMarketPanel({
+  level,
+  cell,
+  issue,
+  active,
+  toLocal,
+  fx,
+  synthetic,
+}: {
+  level?: string;
+  cell: ReturnType<typeof cellFor>;
+  issue: string | null;
+  active: boolean;
+  toLocal: (usd: number | null) => number | null;
+  fx: React.ReactNode;
+  synthetic: boolean;
+}) {
+  return (
+    <div className="rounded-lg border border-border bg-bg/60 p-3">
+      <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-wide text-muted">
+        CryptoPayScale market {level && <CpsLevelChip level={level} />}
+        {active && <Badge variant="navy">Pricing source</Badge>}
+        {synthetic && <Badge variant="amber">Synthetic demo data</Badge>}
+      </div>
+      {issue || !cell ? (
+        <p className="text-[0.75rem] text-muted">{issue}</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {([['P25', cell.market.p25], ['Median', cell.market.median], ['P75', cell.market.p75]] as const).map(([l, v]) => (
+              <div key={l}>
+                <div className="text-[0.68rem] text-muted">{l}</div>
+                <div className="text-[0.9rem] font-semibold tabular-nums text-ink">{usdFmt(v)}</div>
+                <div className="text-[0.68rem] tabular-nums text-muted">≈ {formatGndK(toLocal(v), 1)} k</div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-1.5">{fx}</div>
+        </>
+      )}
+    </div>
+  );
 }

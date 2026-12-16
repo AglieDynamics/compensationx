@@ -29,6 +29,11 @@ import { formatCompaRatio, formatCount, formatPercentileLabel, formatValue } fro
 import { DIVERGENCE_THRESHOLD, lensDivergence, pulseValueAt, resolvePulse, type DivergenceRow } from '@/lib/lens';
 import type { ComponentTable } from '@/domain/types';
 import { useActiveTable, useAppStore, type Lens } from '@/store/useAppStore';
+import { useEmployeeStore } from '@/store/employeeStore';
+import { useCpsComparison } from '@/lib/useCpsComparison';
+import { firmVsMarket, payForComponent, slottingCoverage } from '@/lib/cpsMarket';
+import { FirmVsMarketTable, FxNote, feedProblem } from '@/components/cps/CpsMarketBits';
+import { Link } from 'react-router-dom';
 
 export function Dashboard() {
   const meta = useAppStore((s) => s.dataset.meta);
@@ -205,7 +210,45 @@ export function Dashboard() {
           <DistributionBars rows={distRows} />
         </Card>
       </div>
+
+      <CpsFirmVsMarketCard lens={isPulse ? 'pulse' : 'record'} component={component === 'TCC' ? 'TCC' : 'Basic Salary'} />
     </ModuleShell>
+  );
+}
+
+/** Slotted roles vs the CryptoPayScale market (USD), by CPS level — follows the dashboard lens. */
+function CpsFirmVsMarketCard({ lens, component }: { lens: 'record' | 'pulse'; component: string }) {
+  const cmp = useCpsComparison(lens, component);
+  const emp = useEmployeeStore((s) => s.dataset);
+  const cov = useMemo(() => slottingCoverage(emp.jobArchitecture, emp.employees), [emp]);
+  const rows = useMemo(
+    () => firmVsMarket(emp.employees, emp.jobArchitecture, cmp.dash, cmp.currency, cmp.fxToUsd, payForComponent(component)),
+    [emp, cmp.dash, cmp.currency, cmp.fxToUsd, component],
+  );
+  const problem = feedProblem(cmp);
+  const shownLens = cmp.dash?.lens ?? lens;
+  return (
+    <Card
+      title={`Your firm vs CryptoPayScale market — ${component}`}
+      subtitle={
+        <>
+          Roles slotted onto CPS benchmark codes, priced against the latest CryptoPayScale cycle at their CPS level (USD / yr). {cov.slotted} of {cov.roles} roles slotted
+          {cov.flagged ? ` (${cov.flagged} flagged for review)` : ''} · {formatCount(cov.employeesSlotted)} of {formatCount(cov.employees)} employees covered.{' '}
+          {!problem && <FxNote cmp={cmp} />}
+        </>
+      }
+      right={
+        <span className="flex flex-wrap gap-1">
+          {cmp.bundle && <Badge variant="navy">Cycle {cmp.bundle.cycleId}</Badge>}
+          {cmp.bundle?.synthetic && <Badge variant="amber">Synthetic demo data</Badge>}
+          {cmp.dash && <Badge variant={shownLens === 'pulse' ? 'amber' : 'outline'}>{shownLens === 'pulse' ? 'Market Pulse' : 'Benchmark of Record'}</Badge>}
+          <Link to="/market" className="text-[0.72rem] font-medium text-navy-700 underline-offset-2 hover:underline">Open market →</Link>
+        </span>
+      }
+      flush
+    >
+      {problem ? <EmptyState compact title="No CryptoPayScale comparison yet" message={problem} /> : <FirmVsMarketTable rows={rows} />}
+    </Card>
   );
 }
 

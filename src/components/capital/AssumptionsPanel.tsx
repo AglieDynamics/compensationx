@@ -13,7 +13,7 @@ interface FieldDef {
   step: number;
   min: number;
   max: number;
-  group: 'Retention' | 'Productivity' | 'Cost' | 'Time';
+  group: 'Retention' | 'Productivity' | 'Cost' | 'Time' | 'Market';
   hint: string;
 }
 
@@ -27,10 +27,11 @@ const FIELDS: FieldDef[] = [
   { key: 'flexibleLoadThreshold', label: 'False-savings threshold', unit: '%', scale: 100, step: 1, min: 0, max: 50, group: 'Cost', hint: '(Overtime + contingent) / TWC that flags false savings.' },
   { key: 'salaryInflation', label: 'Salary inflation', unit: '%', scale: 100, step: 0.5, min: 0, max: 25, group: 'Time', hint: 'Annual market drift (catch-up premium).' },
   { key: 'coiHorizon', label: 'Cost-of-inaction horizon', unit: 'yrs', scale: 1, step: 1, min: 1, max: 10, group: 'Time', hint: 'Projection window for leakage.' },
+  { key: 'fxToUsd', label: 'FX to USD (per unit)', unit: 'USD', scale: 1, step: 0.01, min: 0, max: 1000, group: 'Market', hint: 'USD per one unit of the dataset currency. Converts firm pay for comparison with the CryptoPayScale market (USD). Ignored when the dataset is already USD.' },
   { key: 'discountRate', label: 'Discount rate', unit: '%', scale: 100, step: 0.5, min: 0, max: 20, group: 'Time', hint: 'Present-value discount for future leakage.' },
 ];
 
-const GROUPS: FieldDef['group'][] = ['Retention', 'Productivity', 'Cost', 'Time'];
+const GROUPS: FieldDef['group'][] = ['Retention', 'Productivity', 'Cost', 'Time', 'Market'];
 
 export function AssumptionsPanel({ className }: { className?: string }) {
   const assumptions = useInputsStore((s) => s.assumptions);
@@ -57,7 +58,7 @@ export function AssumptionsPanel({ className }: { className?: string }) {
       }
       className={className}
     >
-      <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
         {GROUPS.map((group) => (
           <div key={group} className="space-y-2.5">
             <div className="text-[0.66rem] font-semibold uppercase tracking-wide text-muted">{group}</div>

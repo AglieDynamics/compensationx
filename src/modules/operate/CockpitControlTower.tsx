@@ -24,6 +24,9 @@ import { JOB_FAMILIES } from '@/lib/assumptions';
 import { LEVELS, LEVEL_LABELS_SHORT } from '@/domain/levels';
 import { formatCompaRatio, formatCount, formatGndK, formatPct, formatSignedPct } from '@/lib/format';
 import { HEURISTIC_LABEL, isNum, mean } from './cockpitShared';
+import { cpsPositionSummary, slottingCoverage } from '@/lib/cpsMarket';
+import { useCpsComparison } from '@/lib/useCpsComparison';
+import { FxNote, feedProblem } from '@/components/cps/CpsMarketBits';
 
 interface Props {
   ctx: CompContext;
@@ -235,6 +238,8 @@ export function CockpitControlTower({
         revenueProvenance={econ.revenueProvenance}
       />
 
+      <CpsSlottingCard ctx={ctx} />
+
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <Card
           title="Risk pockets"
@@ -412,3 +417,60 @@ function ScenarioTile({
     </Link>
   );
 }
+
+/** CPS slotting coverage + slotted employees against the CryptoPayScale market. */
+function CpsSlottingCard({ ctx }: { ctx: CompContext }) {
+  const cmp = useCpsComparison();
+  const cov = useMemo(() => slottingCoverage(ctx.jobArchitecture, ctx.employees), [ctx.jobArchitecture, ctx.employees]);
+  const pos = useMemo(
+    () => cpsPositionSummary(ctx.employees, ctx.jobArchitecture, cmp.dash, cmp.currency, cmp.fxToUsd),
+    [ctx.employees, ctx.jobArchitecture, cmp.dash, cmp.currency, cmp.fxToUsd],
+  );
+  const problem = feedProblem(cmp);
+  const tile = 'rounded-card border border-border bg-card px-4 py-3';
+  const big = 'mt-1 text-2xl font-semibold leading-none tabular-nums';
+  const lbl = 'text-[0.68rem] font-semibold uppercase tracking-wide text-muted';
+  return (
+    <Card
+      title="CryptoPayScale slotting & market"
+      subtitle={<>Roles slotted onto CPS benchmark codes and how those employees sit against the latest CryptoPayScale cycle (base pay, USD). {!problem && cov.slotted > 0 && <FxNote cmp={cmp} />}</>}
+      right={
+        <span className="flex flex-wrap items-center gap-2">
+          {cmp.bundle && <Badge variant="navy">Cycle {cmp.bundle.cycleId}</Badge>}
+          {cmp.bundle?.synthetic && <Badge variant="amber">Synthetic demo data</Badge>}
+        </span>
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Link to="/employees" className={`${tile} transition-colors hover:border-navy-500/40`}>
+          <div className={lbl}>Roles slotted</div>
+          <div className={`${big} text-navy-700`}>
+            {cov.slotted}<span className="text-base font-medium text-muted"> / {cov.roles}</span>
+          </div>
+          <div className="mt-1 text-[0.72rem] text-muted">
+            {cov.flagged ? <Badge variant="amber">{cov.flagged} flagged for review</Badge> : 'No flagged slots'} · {cov.slotted < cov.roles ? 'slot the rest →' : 'all roles slotted'}
+          </div>
+        </Link>
+        <div className={tile}>
+          <div className={lbl}>Employees covered</div>
+          <div className={`${big} text-ink`}>{formatPct(cov.employees ? cov.employeesSlotted / cov.employees : 0, 0)}</div>
+          <div className="mt-1 text-[0.72rem] text-muted">{formatCount(cov.employeesSlotted)} of {formatCount(cov.employees)} in slotted roles</div>
+        </div>
+        <div className={tile}>
+          <div className={lbl}>Below CPS P25</div>
+          <div className={`${big} ${pos.below ? 'text-brand-red' : 'text-ink'}`}>{problem || !pos.compared ? NA_DASH : formatCount(pos.below)}</div>
+          <div className="mt-1 text-[0.72rem] text-muted">
+            {problem ? problem : pos.compared ? `of ${formatCount(pos.compared)} compared · ${formatCount(pos.within)} within P25–P75 · ${formatCount(pos.above)} above` : 'Slot roles to compare with the market'}
+          </div>
+        </div>
+        <Link to="/market" className={`${tile} transition-colors hover:border-navy-500/40`}>
+          <div className={lbl}>Avg compa vs CPS median</div>
+          <div className={`${big} text-ink`}>{problem ? NA_DASH : formatCompaRatio(pos.avgCompa)}</div>
+          <div className="mt-1 text-[0.72rem] text-muted">Open CryptoPayScale Market →</div>
+        </Link>
+      </div>
+    </Card>
+  );
+}
+
+const NA_DASH = '—';

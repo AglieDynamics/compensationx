@@ -418,12 +418,15 @@ export function priceRole(
   assumptions: GlobalAssumptions,
   employees: Employee[],
   structure: Structure | null,
+  /** Alternative market (e.g. the CryptoPayScale cell, converted to dataset k/yr). Replaces the survey lookup. */
+  marketAt?: (percentile: number) => Valued<number> | null,
 ): PricingResult {
   const p = POSTURE_PERCENTILE[inputs.posture];
   const refOpts = { level: intake.level, geography: intake.geography, jobFamily: intake.jobFamily };
-  const refRaw = marketReference(ds, assumptions, { ...refOpts, percentile: p });
-  const market5 = marketReference(ds, assumptions, { ...refOpts, percentile: 0.05 });
-  const market75 = marketReference(ds, assumptions, { ...refOpts, percentile: 0.75 });
+  const ref = (percentile: number) => (marketAt ? marketAt(percentile) : marketReference(ds, assumptions, { ...refOpts, percentile }));
+  const refRaw = ref(p);
+  const market5 = ref(0.05);
+  const market75 = ref(0.75);
 
   const baseRef = refRaw?.value ?? null;
   const adjusted = isNum(baseRef) ? baseRef * (1 + inputs.adjustmentPremium) : null;
@@ -456,7 +459,7 @@ export function priceRole(
   // Rationale waterfall — self-consistent: every delta lands exactly on the Offer target.
   // baseRef + premiumΔ + midpointBridgeΔ + policyΔ + guardrailΔ = target.
   const rationale: WaterfallEntry[] = [];
-  if (isNum(baseRef)) rationale.push({ label: `Market ${Math.round(p * 100)}th`, value: baseRef });
+  if (isNum(baseRef)) rationale.push({ label: `${marketAt ? 'CPS market' : 'Market'} ${Math.round(p * 100)}th`, value: baseRef });
   const afterPremium = adjusted ?? baseRef;
   if (isNum(adjusted) && isNum(baseRef) && adjusted !== baseRef) {
     rationale.push({ label: 'Adjustment premium', value: adjusted - baseRef });

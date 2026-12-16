@@ -18,6 +18,10 @@ import { valued } from '@/lib/provenance';
 import { cpsJob } from '@/lib/cps';
 import { CpsCode, CpsLevelChip } from '@/components/cps/CpsChips';
 import { SlotPanel } from '@/components/cps/SlotPanel';
+import { FxNote, PositionBadge, feedProblem } from '@/components/cps/CpsMarketBits';
+import { cellFor, marketPosition, roleKey, slotsByRole, toUsdAnnual, usdFmt } from '@/lib/cpsMarket';
+import { useCpsComparison } from '@/lib/useCpsComparison';
+import { formatCompaRatio } from '@/lib/format';
 
 const ROW_LIMIT = 60;
 
@@ -74,12 +78,18 @@ export function EmployeesManager() {
     [dataset, setDataset],
   );
 
-  const cpsByRole = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const j of dataset.jobArchitecture) if (j.benchmarkJobCode && cpsJob(j.benchmarkJobCode)) m.set(`${j.jobFamily}|${j.level}`, j.benchmarkJobCode);
-    return m;
-  }, [dataset.jobArchitecture]);
-  const slottedRoles = dataset.jobArchitecture.filter((j) => cpsJob(j.benchmarkJobCode)).length;
+  const slots = useMemo(() => slotsByRole(dataset.jobArchitecture), [dataset.jobArchitecture]);
+  const slottedRoles = slots.size;
+  const flaggedRoles = [...slots.values()].filter((x) => x.flagged).length;
+  const cmp = useCpsComparison();
+  const marketIssue = feedProblem(cmp);
+  /** CPS market comparison for one employee (base pay vs the Basic Salary cell). */
+  const vsMarket = (e: Employee) => {
+    const slot = slots.get(roleKey(e.jobFamily, e.level));
+    if (!slot) return null;
+    const cell = cellFor(cmp.dash, slot.lvl);
+    return { slot, cell, pos: marketPosition(toUsdAnnual(e.basePay, cmp.currency, cmp.fxToUsd), cell) };
+  };
 
   const byLevel = LEVELS.map((l) => ({ level: l, n: employees.filter((e) => e.level === l).length }));
   const avgBase = employees.length ? employees.reduce((a, e) => a + e.basePay, 0) / employees.length : 0;
@@ -87,7 +97,7 @@ export function EmployeesManager() {
 
   const kpis: KpiItem[] = [
     { label: 'Headcount', value: formatCount(employees.length), sub: byLevel.map((b) => `${b.level} ${b.n}`).join(' · '), accent: 'navy' },
-    { label: 'Job families', value: formatCount(new Set(employees.map((e) => e.jobFamily)).size), sub: `${slottedRoles} of ${dataset.jobArchitecture.length} roles on CPS codes`, accent: 'navy' },
+    { label: 'Job families', value: formatCount(new Set(employees.map((e) => e.jobFamily)).size), sub: `${slottedRoles} of ${dataset.jobArchitecture.length} roles on CPS codes${flaggedRoles ? ` · ${flaggedRoles} flagged` : ''}`, accent: 'navy' },
     { label: 'Avg base pay', value: `${formatGndK(avgBase, 1)}`, sub: 'GND k / yr', accent: 'navy' },
     { label: 'Total direct comp', value: `${formatGndK(totalDirect, 0, true)}`, sub: 'GND k / yr', accent: 'navy' },
   ];
@@ -118,7 +128,7 @@ export function EmployeesManager() {
 
       <Card
         title="Employee records"
-        subtitle={`Edit base pay or performance inline (flips to custom). Showing ${Math.min(filtered.length, ROW_LIMIT)} of ${formatCount(filtered.length)}.`}
+        subtitle={<>Edit base pay or performance inline (flips to custom). Showing {Math.min(filtered.length, ROW_LIMIT)} of {formatCount(filtered.length)}. CPS market columns use the latest CryptoPayScale cycle (Basic Salary, Record lens). {marketIssue ? <span className="text-[#9A7212]">{marketIssue}</span> : <FxNote cmp={cmp} />}</>}
         right={
           <div className="flex items-center gap-2">
             <Select ariaLabel="Level" value={fLevel} onChange={(v) => setFLevel(v as 'all' | Level)} options={[{ value: 'all', label: 'All levels' }, ...LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] }))]} />
@@ -135,6 +145,9 @@ export function EmployeesManager() {
                 <TH>Family</TH>
                 <TH>Level</TH>
                 <TH>CPS job</TH>
+                <TH align="right" title="CryptoPayScale market median for the slotted CPS level (Basic Salary, USD / yr)">CPS market P50</TH>
+                <TH align="right" title="Base pay (converted to USD) ÷ CPS market median">Compa</TH>
+                <TH>vs CPS market</TH>
                 <TH>Grade</TH>
                 <TH>Geo</TH>
                 <TH align="right" className="border-l border-border">Base pay</TH>
@@ -148,7 +161,7 @@ export function EmployeesManager() {
                   <TD className="whitespace-nowrap font-medium text-ink">{e.displayName}</TD>
                   <TD className="text-ink-soft">{e.jobFamily}</TD>
                   <TD className="text-ink-soft">{e.level}</TD>
-                  <TD>{cpsByRole.get(`${e.jobFamily}|${e.level}`) ? <CpsCode code={cpsByRole.get(`${e.jobFamily}|${e.level}`)!} /> : <span className="text-[0.72rem] text-muted">Not slotted</span>}</TD>
+                  <EmployeeCpsCells v={vsMarket(e)} marketIssue={marketIssue} />
                   <TD className="text-ink-soft">{e.grade}</TD>
                   <TD className="text-ink-soft">{e.geography}</TD>
                   <TD align="right" className="border-l border-border/60">
@@ -225,6 +238,7 @@ export function EmployeesManager() {
                         onConfirm={(r) => {
                           updateJobArchitecture(j.id, {
                             benchmarkJobCode: r.job.code,
+                            benchmarkFlagged: r.flagged,
                             benchmarkMatchConfidence: valued(
                               r.pct / 100,
                               'ENTERED',
@@ -273,5 +287,30 @@ function PerfCell({ employee, onChange }: { employee: Employee; onChange: (v: 1 
         <option key={n} value={n}>{n}</option>
       ))}
     </select>
+  );
+}
+
+type VsMarket = { slot: { code: string; flagged: boolean }; cell: ReturnType<typeof cellFor>; pos: ReturnType<typeof marketPosition> } | null;
+
+function EmployeeCpsCells({ v, marketIssue }: { v: VsMarket; marketIssue: string | null }) {
+  if (!v)
+    return (
+      <>
+        <TD><span className="text-[0.72rem] text-muted">Not slotted</span></TD>
+        <TD align="right" className="text-muted">—</TD>
+        <TD align="right" className="text-muted">—</TD>
+        <TD><span className="text-[0.72rem] text-muted">—</span></TD>
+      </>
+    );
+  return (
+    <>
+      <TD className="whitespace-nowrap">
+        <CpsCode code={v.slot.code} />
+        {v.slot.flagged && <Badge variant="amber" className="ml-1" title="Leveling check disagreed — slot in review; treat the comparison as provisional">Review</Badge>}
+      </TD>
+      <TD align="right" className="tabular-nums">{marketIssue ? '—' : v.cell ? usdFmt(v.cell.market.median) : <span className="text-[0.72rem] text-muted">not published</span>}</TD>
+      <TD align="right" className="tabular-nums">{v.cell ? formatCompaRatio(v.pos.compa) : '—'}</TD>
+      <TD className="whitespace-nowrap"><PositionBadge pos={v.pos} /></TD>
+    </>
   );
 }

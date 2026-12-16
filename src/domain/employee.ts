@@ -17,6 +17,8 @@ export interface JobArchitecture {
   benchmarkJobCode?: string;
   /** 0..1 match quality to the survey benchmark (reuses v2 provenance). */
   benchmarkMatchConfidence: Valued<number>;
+  /** CPS slot flagged for review: leveling check disagreed by more than two spine steps. */
+  benchmarkFlagged?: boolean;
 }
 
 export type PerformanceRating = 1 | 2 | 3 | 4 | 5;

@@ -47,6 +47,8 @@ export interface PricingInputs {
   adjustmentPremium: number; // fraction, close-not-exact survey match
   candidatePremium: number; // fraction, scarcity / skill
   useStretch: boolean;
+  /** Market the offer is priced against: the GND survey (default) or the CryptoPayScale cell of the picked CPS job. */
+  marketSource?: 'survey' | 'cps';
 }
 
 export interface PricingCaseSnapshot {

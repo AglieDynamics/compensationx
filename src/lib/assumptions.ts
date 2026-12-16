@@ -42,6 +42,10 @@ export const SALARY_INFLATION = 0.06; // reuse seed meta.salaryForecastPct if pr
 export const COI_HORIZON_DEFAULT = 3; // years
 export const DISCOUNT_RATE_DEFAULT = 0.0;
 
+// --- CryptoPayScale market (USD) ---
+/** Sample default: 1 GND = 1 USD (ASSUMED). Enter your rate in Inputs & Assumptions. */
+export const FX_TO_USD_DEFAULT = 1;
+
 // --- Model parameters (kept here so Appendix A is the only source of magic numbers) ---
 /** Convexity Opportunity Index multiplier applied to above-inflection segments. */
 export const CONVEXITY_ABOVE_INFLECTION_BOOST = 0.5;
@@ -62,6 +66,11 @@ export interface GlobalAssumptions {
   discountRate: number;
   /** Years to age survey data to the as-of date: factor = (1+salaryInflation)^agingYears. */
   agingYears: number;
+  /**
+   * USD per one unit of the dataset currency — converts firm pay for comparison
+   * with the CryptoPayScale market feed (USD). Ignored when the dataset is USD.
+   */
+  fxToUsd: number;
 }
 
 export const DEFAULT_ASSUMPTIONS: GlobalAssumptions = {
@@ -76,6 +85,7 @@ export const DEFAULT_ASSUMPTIONS: GlobalAssumptions = {
   coiHorizon: COI_HORIZON_DEFAULT,
   discountRate: DISCOUNT_RATE_DEFAULT,
   agingYears: 0,
+  fxToUsd: FX_TO_USD_DEFAULT,
 };
 
 /** Per-segment net-new inputs the salary survey lacks (§2B). null = not provided. */

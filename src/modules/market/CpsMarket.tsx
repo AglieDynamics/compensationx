@@ -8,7 +8,7 @@
  * dataset that powers the other benchmarking modules.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { ModuleShell } from '@/components/layout/ModuleShell';
 import { Card } from '@/components/ui/Card';
@@ -21,18 +21,15 @@ import { Table, TableScroll, TBody, TD, TH, THead, TR } from '@/components/ui/Ta
 import { RangeChart, type RangePoint } from '@/components/charts/RangeChart';
 import { CpsLevelChip } from '@/components/cps/CpsChips';
 import { formatCount } from '@/lib/format';
-import type { FeedDashboard, FeedIndexEntry, FeedLens, StoredFeed } from '@/lib/cpsFeed';
-
-interface MarketResponse {
-  configured: boolean;
-  index: FeedIndexEntry[];
-  feed: StoredFeed | null;
-}
-
-type LoadState =
-  | { kind: 'loading' }
-  | { kind: 'error'; message: string }
-  | { kind: 'ready'; data: MarketResponse };
+import type { FeedDashboard, FeedLens } from '@/lib/cpsFeed';
+import { useCpsMarket } from '@/lib/useCpsMarket';
+import { firmVsMarket, payForComponent } from '@/lib/cpsMarket';
+import { FirmVsMarketTable, FxNote } from '@/components/cps/CpsMarketBits';
+import { useEmployeeStore } from '@/store/employeeStore';
+import { useAppStore } from '@/store/useAppStore';
+import { useInputsStore } from '@/store/inputsStore';
+import { isFxModeled } from '@/lib/cpsMarket';
+import { DEFAULT_ASSUMPTIONS } from '@/lib/assumptions';
 
 const LENS_LABEL: Record<FeedLens, string> = { record: 'Benchmark of Record', pulse: 'Market Pulse' };
 
@@ -48,28 +45,13 @@ function fmtDate(iso: string | null | undefined): string {
 
 export function CpsMarket() {
   const [cycle, setCycle] = useState<string | null>(null);
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
   const [lens, setLens] = useState<FeedLens>('record');
   const [component, setComponent] = useState<string>('Basic Salary');
-
-  useEffect(() => {
-    let cancelled = false;
-    setState({ kind: 'loading' });
-    fetch(`/api/cps/market${cycle ? `?cycle=${encodeURIComponent(cycle)}` : ''}`, { credentials: 'same-origin' })
-      .then(async (res) => {
-        const ct = res.headers.get('content-type') ?? '';
-        if (!ct.includes('application/json')) throw new Error('The platform API is not available here (it runs on Vercel).');
-        if (res.status === 401) throw new Error('Your session has expired — sign in again to load market data.');
-        if (!res.ok) throw new Error(`The platform API responded ${res.status}.`);
-        return (await res.json()) as MarketResponse;
-      })
-      .then((data) => !cancelled && setState({ kind: 'ready', data }))
-      .catch((e: unknown) => !cancelled && setState({ kind: 'error', message: e instanceof Error ? e.message : String(e) }));
-    return () => {
-      cancelled = true;
-    };
-  }, [cycle, reload]);
+  const state = useCpsMarket(cycle, reload);
+  const empDataset = useEmployeeStore((s) => s.dataset);
+  const currency = useAppStore((s) => s.dataset.meta.currency);
+  const fxToUsd = useInputsStore((s) => s.assumptions.fxToUsd);
 
   const feed = state.kind === 'ready' ? state.data.feed : null;
   const bundle = feed?.bundle ?? null;
@@ -83,6 +65,13 @@ export function CpsMarket() {
   const dash: FeedDashboard | undefined = bundle?.dashboards.find((d) => d.lens === activeLens && d.component === activeComponent);
   const isPulse = activeLens === 'pulse';
 
+  const firmRows = useMemo(
+    () => firmVsMarket(empDataset.employees, empDataset.jobArchitecture, dash, currency, fxToUsd, payForComponent(activeComponent)),
+    [empDataset, dash, currency, fxToUsd, activeComponent],
+  );
+  const firmByLevel = useMemo(() => new Map(firmRows.map((r) => [r.cpsLevel, r.firmMedianUsd])), [firmRows]);
+  const showFirm = !/tdc|total direct/i.test(activeComponent); // equity is not held per employee
+
   const points = useMemo<RangePoint[]>(
     () =>
       (dash?.sublevels ?? []).map((s) => ({
@@ -92,11 +81,11 @@ export function CpsMarket() {
         median: k(s.market.median),
         q3: k(s.market.p75),
         max: isPulse ? null : k(s.market.max),
-        firm: null,
+        firm: showFirm ? k(firmByLevel.get(s.sublevel)) : null,
         tmp: null,
         rag: null,
       })),
-    [dash, isPulse],
+    [dash, isPulse, firmByLevel, showFirm],
   );
 
   const refreshBtn = (
@@ -209,10 +198,24 @@ export function CpsMarket() {
             right={isPulse ? <Badge variant="amber">Market Pulse</Badge> : undefined}
           >
             {dash && points.length ? (
-              <RangeChart data={points} unit="GND_K" unitLabel="USD k / yr" marketOnly extremes={[10, 90]} />
+              <RangeChart data={points} unit="GND_K" unitLabel="USD k / yr" marketOnly extremes={[10, 90]} firmLabel={firmRows.length && showFirm ? 'Your firm median (slotted roles)' : undefined} />
             ) : (
               <EmptyState message={`No ${LENS_LABEL[activeLens]} cells for ${activeComponent} in ${bundle.cycleId}.`} />
             )}
+          </Card>
+
+          <Card
+            title={`Your firm vs market — ${activeComponent}`}
+            subtitle={
+              showFirm ? (
+                <>Employees in roles slotted onto CPS codes, grouped by the slotted CPS level. <FxNote cmp={{ state, bundle, dash, currency, fxToUsd, fxModeled: isFxModeled(currency), fxDefault: fxToUsd === DEFAULT_ASSUMPTIONS.fxToUsd }} /></>
+              ) : (
+                'Total direct compensation includes equity, which is not held per employee — compare on Basic Salary or TCC.'
+              )
+            }
+            flush
+          >
+            {showFirm ? <FirmVsMarketTable rows={firmRows} /> : <EmptyState compact title="Not comparable on TDC" message="Switch the component to Basic Salary or TCC." />}
           </Card>
 
           <Card title="Published cells" subtitle="Level-wide cuts only; roll-ups and suppression were applied in the Benchmark Module before sending." flush>

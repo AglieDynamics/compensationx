@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { Dashboard } from '@/modules/dashboard/Dashboard';
@@ -19,7 +20,7 @@ describe('Dashboard (DoD #2 / #3)', () => {
   beforeEach(() => resetStore());
 
   it('renders the default view with real seed data and KPIs', () => {
-    render(<Dashboard />);
+    render(<MemoryRouter><Dashboard /></MemoryRouter>);
     expect(screen.getByText('Summary Dashboard')).toBeInTheDocument();
 
     // KPI strip: 19 firms / 5,067 market / 551 firm incumbents
@@ -40,7 +41,7 @@ describe('Dashboard (DoD #2 / #3)', () => {
 
   it('handles a missing combination with an empty-state, not a crash or NaN', () => {
     useAppStore.setState({ weighting: 'INCUMBENT' });
-    const { container } = render(<Dashboard />);
+    const { container } = render(<MemoryRouter><Dashboard /></MemoryRouter>);
     // KPI scope still renders from meta
     expect(screen.getAllByText('5,067').length).toBeGreaterThan(0);
     // No NaN leaks anywhere
@@ -51,7 +52,7 @@ describe('Dashboard (DoD #2 / #3)', () => {
 
   it('expands only selected levels into rungs + aggregate', () => {
     useAppStore.setState({ levels: ['An'] });
-    render(<Dashboard />);
+    render(<MemoryRouter><Dashboard /></MemoryRouter>);
     const tables = screen.getAllByRole('table');
     const percentileTable = tables[tables.length - 1];
     const body = within(percentileTable!);

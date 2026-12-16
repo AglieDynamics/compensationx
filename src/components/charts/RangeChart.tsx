@@ -39,6 +39,8 @@ interface RangeChartProps {
   marketOnly?: boolean;
   /** Percentiles the whiskers stand for (default 5th / 95th). */
   extremes?: [number, number];
+  /** With marketOnly: still plot the firm series under this label (e.g. slotted roles). */
+  firmLabel?: string;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -50,7 +52,7 @@ interface CustomizedLayerProps {
   offset?: { left: number; top: number; width: number; height: number };
 }
 
-export function RangeChart({ data, unit, height = 360, targetLabel = 'target', unitLabel, marketOnly = false, extremes = [5, 95] }: RangeChartProps) {
+export function RangeChart({ data, unit, height = 360, targetLabel = 'target', unitLabel, marketOnly = false, extremes = [5, 95], firmLabel }: RangeChartProps) {
   const hasData = data.some(
     (d) => isNum(d.min) || isNum(d.max) || isNum(d.median) || isNum(d.firm) || isNum(d.tmp),
   );
@@ -143,7 +145,7 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target', u
             />
             <Tooltip
               cursor={{ stroke: CHART.bandDark, strokeDasharray: '3 3' }}
-              content={<RangeTooltip unit={unit} targetLabel={targetLabel} marketOnly={marketOnly} extremes={extremes} />}
+              content={<RangeTooltip unit={unit} targetLabel={targetLabel} marketOnly={marketOnly} extremes={extremes} firmLabel={firmLabel} />}
             />
             <Customized component={MarketRangeLayer} />
             <Line
@@ -162,9 +164,9 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target', u
               dataKey="firm"
               stroke={CHART.firm}
               strokeWidth={2}
-              connectNulls
+              connectNulls={!firmLabel}
               isAnimationActive={false}
-              name="Your Firm median"
+              name={firmLabel ?? 'Your Firm median'}
               dot={(p: { cx?: number; cy?: number; index?: number; payload?: RangePoint }) => {
                 const { cx, cy, payload, index } = p;
                 if (cx == null || cy == null || !payload || !isNum(payload.firm)) {
@@ -187,12 +189,12 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target', u
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <RangeLegend unit={unit} targetLabel={targetLabel} unitLabel={unitLabel} marketOnly={marketOnly} />
+      <RangeLegend unit={unit} targetLabel={targetLabel} unitLabel={unitLabel} marketOnly={marketOnly} firmLabel={firmLabel} />
     </div>
   );
 }
 
-function RangeLegend({ unit, targetLabel, unitLabel, marketOnly }: { unit: Unit; targetLabel: string; unitLabel?: string; marketOnly?: boolean }) {
+function RangeLegend({ unit, targetLabel, unitLabel, marketOnly, firmLabel }: { unit: Unit; targetLabel: string; unitLabel?: string; marketOnly?: boolean; firmLabel?: string }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[0.72rem] text-muted">
       <span className="inline-flex items-center gap-1.5">
@@ -207,6 +209,12 @@ function RangeLegend({ unit, targetLabel, unitLabel, marketOnly }: { unit: Unit;
         <span className="inline-block h-[2px] w-4" style={{ background: CHART.navy700 }} />
         Market median
       </span>
+      {marketOnly && firmLabel && (
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-2 w-2 rounded-full" style={{ background: CHART.firm }} />
+          {firmLabel}
+        </span>
+      )}
       {!marketOnly && (<>
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block h-[2px] w-4" style={{ background: CHART.firm }} />
@@ -234,6 +242,7 @@ function RangeTooltip({
   targetLabel,
   marketOnly = false,
   extremes = [5, 95],
+  firmLabel,
 }: {
   active?: boolean;
   payload?: TooltipPayloadItem[];
@@ -242,6 +251,7 @@ function RangeTooltip({
   targetLabel: string;
   marketOnly?: boolean;
   extremes?: [number, number];
+  firmLabel?: string;
 }) {
   if (!active || !payload || payload.length === 0) return null;
   const p = payload[0]?.payload;
@@ -264,7 +274,7 @@ function RangeTooltip({
         {row('Market median', p.median, CHART.navy700)}
         {p.q1 != null && marketOnly && row('Market 25th', p.q1)}
         {p.min != null && row(`Market min (${extremes[0]}th)`, p.min)}
-        {!marketOnly && row('Your Firm', p.firm, CHART.firm)}
+        {(!marketOnly || (firmLabel && p.firm != null)) && row(firmLabel ?? 'Your Firm', p.firm, CHART.firm)}
         {!marketOnly && row(`Target (${targetLabel})`, p.tmp, CHART.tmp)}
       </div>
     </div>
