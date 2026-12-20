@@ -19,6 +19,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Select } from '@/components/ui/Select';
 import { Table, TableScroll, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { RangeChart, type RangePoint } from '@/components/charts/RangeChart';
+import { RangeViewToggle } from '@/components/charts/RangeViewToggle';
 import { CpsLevelChip } from '@/components/cps/CpsChips';
 import { formatCount } from '@/lib/format';
 import type { FeedDashboard, FeedLens } from '@/lib/cpsFeed';
@@ -51,6 +52,7 @@ export function CpsMarket() {
   const state = useCpsMarket(cycle, reload);
   const empDataset = useEmployeeStore((s) => s.dataset);
   const currency = useAppStore((s) => s.dataset.meta.currency);
+  const rangeView = useAppStore((s) => s.rangeView);
   const fxToUsd = useInputsStore((s) => s.assumptions.fxToUsd);
 
   const feed = state.kind === 'ready' ? state.data.feed : null;
@@ -192,13 +194,13 @@ export function CpsMarket() {
             title={`Market range by CPS level — ${activeComponent}`}
             subtitle={
               isPulse
-                ? 'Market Pulse: 25th–75th box with median tick. No extremes are published on this lens.'
-                : 'Benchmark of Record: 10th–90th whisker, 25th–75th box, median tick.'
+                ? `Market Pulse: ${rangeView === 'dots' ? 'dots at the 25th, median and 75th' : '25th–75th box with median tick'}. No extremes are published on this lens.`
+                : `Benchmark of Record: ${rangeView === 'dots' ? 'dots at the 10th, 25th, median, 75th and 90th' : '10th–90th whisker, 25th–75th box, median tick'}.`
             }
-            right={isPulse ? <Badge variant="amber">Market Pulse</Badge> : undefined}
+            right={<>{isPulse && <Badge variant="amber">Market Pulse</Badge>}<RangeViewToggle /></>}
           >
             {dash && points.length ? (
-              <RangeChart data={points} unit="GND_K" unitLabel="USD k / yr" marketOnly extremes={[10, 90]} firmLabel={firmRows.length && showFirm ? 'Your firm median (slotted roles)' : undefined} />
+              <RangeChart view={rangeView} data={points} unit="GND_K" unitLabel="USD k / yr" marketOnly extremes={[10, 90]} firmLabel={firmRows.length && showFirm ? 'Your firm median (slotted roles)' : undefined} />
             ) : (
               <EmptyState message={`No ${LENS_LABEL[activeLens]} cells for ${activeComponent} in ${bundle.cycleId}.`} />
             )}

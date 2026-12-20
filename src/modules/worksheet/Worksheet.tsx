@@ -27,6 +27,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { RagLegend } from '@/components/ui/RagBadge';
 import { DerivedTag } from '@/components/ui/Badge';
 import { RangeChart, type RangePoint } from '@/components/charts/RangeChart';
+import { RangeViewToggle } from '@/components/charts/RangeViewToggle';
 import { LEVELS, subLevelLabel, subLevelsOf, type SubLevel } from '@/domain/levels';
 import { COMPONENT_LABELS } from '@/domain/components';
 import {
@@ -50,6 +51,7 @@ export function Worksheet() {
   const period = useAppStore((s) => s.period);
   const component = useAppStore((s) => s.component);
   const seedPercentile = useAppStore((s) => s.targetPercentile);
+  const rangeView = useAppStore((s) => s.rangeView);
   const table = useActiveTable();
 
   const [tmpState, setTmpState] = useState<TmpState>(() => initTmpState(seedPercentile));
@@ -153,10 +155,11 @@ export function Worksheet() {
     >
       <Card
         title={`Market range by sublevel — ${componentLabel}`}
-        subtitle="Market box-and-whisker (5th–95th) with Your Firm median and the target percentile overlaid. Editing the target moves the dashed line and recolours the firm markers live."
-        right={derivedTag}
+        subtitle={`Market ${rangeView === 'dots' ? 'percentile dots' : 'box-and-whisker'} (5th–95th) with Your Firm median and the target percentile overlaid. Editing the target moves the dashed line and recolours the firm markers live.`}
+        right={<>{derivedTag}<RangeViewToggle /></>}
       >
         <RangeChart
+          view={rangeView}
           data={rangeData}
           unit={table.unit}
           targetLabel={targetSummary}

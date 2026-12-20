@@ -26,6 +26,9 @@ export type DatasetSource = 'seed' | 'uploaded';
 /** Benchmark of Record (default, T1 + T2) or Market Pulse (T2 + T3, always badged). */
 export type Lens = 'RECORD' | 'PULSE';
 
+/** How market range charts are drawn: box-and-whisker, or one dot per percentile. */
+export type RangeView = 'whisker' | 'dots';
+
 /** Minimal structural validation so a corrupt/partial persisted dataset can't crash the app. */
 function isValidDataset(ds: unknown): ds is Dataset {
   if (!ds || typeof ds !== 'object') return false;
@@ -68,6 +71,7 @@ interface AppState {
   levels: Level[];
   targetPercentile: number;
   lens: Lens;
+  rangeView: RangeView;
 
   setWeighting: (w: Weighting) => void;
   setPeriod: (p: Period) => void;
@@ -76,6 +80,7 @@ interface AppState {
   toggleLevel: (level: Level) => void;
   setTargetPercentile: (p: number) => void;
   setLens: (lens: Lens) => void;
+  setRangeView: (view: RangeView) => void;
   setActiveDataset: (ds: Dataset, source: DatasetSource, report?: ParseReport) => void;
   resetToSeed: () => void;
   setHasHydrated: (v: boolean) => void;
@@ -95,6 +100,7 @@ export const useAppStore = create<AppState>()(
       levels: [...LEVELS],
       targetPercentile: 0.5,
       lens: 'RECORD',
+      rangeView: 'whisker',
 
       setWeighting: (weighting) => set({ weighting }),
       setPeriod: (period) => set({ period }),
@@ -109,6 +115,7 @@ export const useAppStore = create<AppState>()(
         }),
       setTargetPercentile: (targetPercentile) => set({ targetPercentile }),
       setLens: (lens) => set({ lens }),
+      setRangeView: (rangeView) => set({ rangeView }),
       setActiveDataset: (dataset, source, report) =>
         set({
           dataset,
@@ -134,6 +141,7 @@ export const useAppStore = create<AppState>()(
         levels: s.levels,
         targetPercentile: s.targetPercentile,
         lens: s.lens,
+        rangeView: s.rangeView,
         parseSummary: s.parseSummary,
         ...(s.source === 'uploaded' ? { dataset: s.dataset } : {}),
       }),
@@ -149,6 +157,7 @@ export const useAppStore = create<AppState>()(
           source: trustUpload ? 'uploaded' : 'seed',
           levels: sanitizeLevels(p.levels),
           lens: p.lens === 'PULSE' ? 'PULSE' : 'RECORD',
+          rangeView: p.rangeView === 'dots' ? 'dots' : 'whisker',
         };
       },
       onRehydrateStorage: () => (state) => {

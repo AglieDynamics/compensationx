@@ -15,6 +15,7 @@ import {
   growthBand,
   SUMMARY_BOX_COMPONENTS,
 } from './summaryModel';
+import { RangeViewToggle } from '@/components/charts/RangeViewToggle';
 import { BoxPairChart } from './BoxPairChart';
 import { YoYChart } from './YoYChart';
 import { GrowthBars, GrowthBandBadge } from './GrowthBars';
@@ -36,6 +37,7 @@ export function ExecutiveSummary() {
   const dataset = useAppStore((s) => s.dataset);
   const meta = useAppStore((s) => s.dataset.meta);
   const weighting = useAppStore((s) => s.weighting);
+  const rangeView = useAppStore((s) => s.rangeView);
 
   const boxSections = useMemo(
     () => SUMMARY_BOX_COMPONENTS.map((c) => buildBoxSection(dataset, weighting, c)),
@@ -95,7 +97,8 @@ export function ExecutiveSummary() {
       {/* A — Target vs Actual box charts per component */}
       <Card
         title="Target vs actual pay ranges"
-        subtitle="Market five-number summary (5th–95th whisker, 25th–75th box, median) by career level — current-year target against prior-year actual."
+        subtitle={`Market five-number summary (${rangeView === 'dots' ? 'dots at the 5th, 25th, median, 75th and 95th' : '5th–95th whisker, 25th–75th box, median'}) by career level — current-year target against prior-year actual.`}
+        right={<RangeViewToggle />}
       >
         <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-3">
           {boxSections.map((section) => (
@@ -105,7 +108,7 @@ export function ExecutiveSummary() {
                 {section.present && section.derived ? <DerivedTag title={section.note} /> : null}
               </div>
               {section.present && section.unit ? (
-                <BoxPairChart rows={section.rows} unit={section.unit} />
+                <BoxPairChart view={rangeView} rows={section.rows} unit={section.unit} />
               ) : (
                 <EmptyState
                   compact

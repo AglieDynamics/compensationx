@@ -14,6 +14,7 @@ import { Badge, DerivedTag, IllustrativeTag } from '@/components/ui/Badge';
 import { Segmented } from '@/components/ui/Segmented';
 import { Table, TableScroll, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { RangeChart, type RangePoint } from '@/components/charts/RangeChart';
+import { RangeViewToggle } from '@/components/charts/RangeViewToggle';
 import { DistributionBars } from '@/components/charts/DistributionBars';
 import { PercentileTable } from './PercentileTable';
 import { LEVEL_LABELS_SHORT, LEVELS, subLevelLabel, subLevelsOf, type SubLevel } from '@/domain/levels';
@@ -48,6 +49,7 @@ export function Dashboard() {
   const source = useAppStore((s) => s.source);
   const lens = useAppStore((s) => s.lens);
   const setLens = useAppStore((s) => s.setLens);
+  const rangeView = useAppStore((s) => s.rangeView);
   const pulse = useMemo(() => resolvePulse(dataset, source, period, component), [dataset, source, period, component]);
   const isPulse = lens === 'PULSE';
   const table: ComponentTable | undefined = isPulse ? pulse?.table : recordTable;
@@ -159,19 +161,22 @@ export function Dashboard() {
         title={`Market range by sublevel — ${componentLabel}`}
         subtitle={
           isPulse
-            ? 'Market Pulse box (25th–75th, median tick) with Your Firm overlaid. Target percentile shown only inside P25–P75.'
-            : 'Market range (min–max whisker, 25th–75th box, median tick) with Your Firm and target percentile overlaid.'
+            ? `Market Pulse ${rangeView === 'dots' ? 'dots (25th, median, 75th)' : 'box (25th–75th, median tick)'} with Your Firm overlaid. Target percentile shown only inside P25–P75.`
+            : `Market range (${rangeView === 'dots' ? 'dots at min, 25th, median, 75th and max' : 'min–max whisker, 25th–75th box, median tick'}) with Your Firm and target percentile overlaid.`
         }
         right={
-          isPulse ? (
-            <span className="flex gap-1"><Badge variant="amber">Market Pulse</Badge>{pulse?.illustrative && <IllustrativeTag />}</span>
-          ) : table?.derived ? (
-            <DerivedTag title={table.note} />
-          ) : undefined
+          <>
+            {isPulse ? (
+              <span className="flex gap-1"><Badge variant="amber">Market Pulse</Badge>{pulse?.illustrative && <IllustrativeTag />}</span>
+            ) : table?.derived ? (
+              <DerivedTag title={table.note} />
+            ) : null}
+            <RangeViewToggle />
+          </>
         }
       >
         {table ? (
-          <RangeChart data={rangeData} unit={table.unit} targetLabel={formatPercentileLabel(tmp)} />
+          <RangeChart view={rangeView} data={rangeData} unit={table.unit} targetLabel={formatPercentileLabel(tmp)} />
         ) : (
           <EmptyState message={isPulse ? `No Market Pulse cells for ${componentLabel} (${period.toLowerCase()}). Pulse cells arrive from the Benchmark Module once a cell reaches 15 verified-or-corroborated individuals.` : `No ${componentLabel} data for ${weighting === 'FIRM' ? 'firm' : 'incumbent'}-weighted ${period.toLowerCase()}. Ingest the source workbook to populate this combination.`} />
         )}
