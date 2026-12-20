@@ -9,6 +9,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { ModuleShell } from '@/components/layout/ModuleShell';
 import { Card } from '@/components/ui/Card';
@@ -20,11 +21,12 @@ import { Select } from '@/components/ui/Select';
 import { Table, TableScroll, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { RangeChart, type RangePoint } from '@/components/charts/RangeChart';
 import { RangeViewToggle } from '@/components/charts/RangeViewToggle';
+import { PercentileBandChart } from '@/components/charts/PercentileBandChart';
 import { CpsLevelChip } from '@/components/cps/CpsChips';
 import { formatCount } from '@/lib/format';
 import type { FeedDashboard, FeedLens } from '@/lib/cpsFeed';
 import { useCpsMarket } from '@/lib/useCpsMarket';
-import { firmVsMarket, payForComponent } from '@/lib/cpsMarket';
+import { firmVsMarket, payForComponent, slottedPay, spineCurve } from '@/lib/cpsMarket';
 import { FirmVsMarketTable, FxNote } from '@/components/cps/CpsMarketBits';
 import { useEmployeeStore } from '@/store/employeeStore';
 import { useAppStore } from '@/store/useAppStore';
@@ -73,6 +75,12 @@ export function CpsMarket() {
   );
   const firmByLevel = useMemo(() => new Map(firmRows.map((r) => [r.cpsLevel, r.firmMedianUsd])), [firmRows]);
   const showFirm = !/tdc|total direct/i.test(activeComponent); // equity is not held per employee
+
+  const curve = useMemo(() => spineCurve(dash), [dash]);
+  const employeePay = useMemo(
+    () => (showFirm ? slottedPay(empDataset.employees, empDataset.jobArchitecture, dash, currency, fxToUsd, payForComponent(activeComponent)) : []),
+    [showFirm, empDataset, dash, currency, fxToUsd, activeComponent],
+  );
 
   const points = useMemo<RangePoint[]>(
     () =>
@@ -194,13 +202,51 @@ export function CpsMarket() {
             title={`Market range by CPS level — ${activeComponent}`}
             subtitle={
               isPulse
-                ? `Market Pulse: ${rangeView === 'dots' ? 'dots at the 25th, median and 75th' : '25th–75th box with median tick'}. No extremes are published on this lens.`
-                : `Benchmark of Record: ${rangeView === 'dots' ? 'dots at the 10th, 25th, median, 75th and 90th' : '10th–90th whisker, 25th–75th box, median tick'}.`
+                ? `Market Pulse: ${rangeView === 'dots' ? '25th–75th band and median line, with employees in slotted roles as dots' : '25th–75th box with median tick'}. No extremes are published on this lens.`
+                : `Benchmark of Record: ${rangeView === 'dots' ? '10th–90th and 25th–75th bands and median line, with employees in slotted roles as dots' : '10th–90th whisker, 25th–75th box, median tick'}.`
             }
             right={<>{isPulse && <Badge variant="amber">Market Pulse</Badge>}<RangeViewToggle /></>}
           >
-            {dash && points.length ? (
-              <RangeChart view={rangeView} data={points} unit="GND_K" unitLabel="USD k / yr" marketOnly extremes={[10, 90]} firmLabel={firmRows.length && showFirm ? 'Your firm median (slotted roles)' : undefined} />
+            {dash && points.length && rangeView === 'dots' ? (
+              <>
+                <PercentileBandChart
+                  ariaLabel="Employee pay versus market percentile bands by CPS level"
+                  points={curve.map((c) => ({
+                    x: c.spine,
+                    label: c.levels.join('/'),
+                    sub: String(c.spine),
+                    low: isPulse ? null : c.market.min,
+                    p25: c.market.p25,
+                    p50: c.market.median,
+                    p75: c.market.p75,
+                    high: isPulse ? null : c.market.max,
+                  }))}
+                  dots={employeePay.map((e) => ({
+                    id: e.id,
+                    x: e.cell.spine,
+                    value: e.payUsd,
+                    p25: e.cell.market.p25,
+                    p50: e.cell.market.median,
+                    title: `${e.name} · ${e.cpsLevel}`,
+                  }))}
+                  extremes={[10, 90]}
+                  format={usd}
+                  formatTick={(v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v ? `${Math.round(v / 1000)}k` : '0')}
+                  unitLabel="USD / yr"
+                  dotLabel="Employees"
+                  axisLabel="CPS LEVEL (SPINE) →"
+                  height={440}
+                  minWidth={720}
+                />
+                {showFirm && employeePay.length === 0 && (
+                  <p className="mt-2 px-1 text-[0.75rem] text-muted">
+                    No employee dots yet — slot roles onto CPS codes in{' '}
+                    <Link to="/employees" className="font-medium text-navy-700 underline-offset-2 hover:underline">Employees</Link> to plot them here.
+                  </p>
+                )}
+              </>
+            ) : dash && points.length ? (
+              <RangeChart data={points} unit="GND_K" unitLabel="USD k / yr" marketOnly extremes={[10, 90]} firmLabel={firmRows.length && showFirm ? 'Your firm median (slotted roles)' : undefined} />
             ) : (
               <EmptyState message={`No ${LENS_LABEL[activeLens]} cells for ${activeComponent} in ${bundle.cycleId}.`} />
             )}

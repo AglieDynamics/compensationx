@@ -198,6 +198,57 @@ export function firmVsMarket(
     .sort((a, b) => (spine.get(a.cpsLevel) ?? 99) - (spine.get(b.cpsLevel) ?? 99) || a.cpsLevel.localeCompare(b.cpsLevel));
 }
 
+export interface SlottedPay {
+  id: string;
+  name: string;
+  cpsLevel: string;
+  payUsd: number;
+  cell: FeedSublevel;
+}
+
+/** Each slotted employee whose CPS level is published, with pay in USD. */
+export function slottedPay(
+  employees: Employee[],
+  ja: JobArchitecture[],
+  dash: FeedDashboard | undefined,
+  currency: string,
+  fxToUsd: number,
+  pay: (e: Employee) => number = (e) => e.basePay,
+): SlottedPay[] {
+  const slots = slotsByRole(ja);
+  return employees.flatMap((e) => {
+    const s = slots.get(roleKey(e.jobFamily, e.level));
+    const cell = s ? cellFor(dash, s.lvl) : undefined;
+    const payUsd = toUsdAnnual(pay(e), currency, fxToUsd);
+    return s && cell && payUsd != null ? [{ id: e.id, name: e.displayName, cpsLevel: s.lvl, payUsd, cell }] : [];
+  });
+}
+
+export interface SpinePoint {
+  spine: number;
+  levels: string[];
+  market: Pick<FeedSublevel['market'], 'min' | 'p25' | 'median' | 'p75' | 'max'>;
+}
+
+/** Market curve along the CPS spine; levels on the same step (e.g. P4/M2) are averaged. */
+export function spineCurve(dash: FeedDashboard | undefined): SpinePoint[] {
+  const by = new Map<number, FeedSublevel[]>();
+  for (const s of dash?.sublevels ?? []) by.set(s.spine, [...(by.get(s.spine) ?? []), s]);
+  return [...by.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([spine, cells]) => {
+      const avg = (key: keyof SpinePoint['market']) => {
+        const xs = cells.map((c) => c.market[key]).filter((v): v is number => v != null);
+        return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+      };
+      return {
+        spine,
+        levels: cells.map((c) => c.sublevel),
+        market: { min: avg('min'), p25: avg('p25'), median: avg('median'), p75: avg('p75'), max: avg('max') },
+      };
+    });
+}
+
 /** Employee amount matching a feed component (k/yr). */
 export function payForComponent(component: string): (e: Employee) => number {
   if (/tcc|total cash/i.test(component)) return (e) => e.basePay + (e.bonusTarget ?? 0);

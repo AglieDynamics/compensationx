@@ -28,6 +28,7 @@ import { RagLegend } from '@/components/ui/RagBadge';
 import { DerivedTag } from '@/components/ui/Badge';
 import { RangeChart, type RangePoint } from '@/components/charts/RangeChart';
 import { RangeViewToggle } from '@/components/charts/RangeViewToggle';
+import { SublevelBandChart } from '@/components/charts/SublevelBandChart';
 import { LEVELS, subLevelLabel, subLevelsOf, type SubLevel } from '@/domain/levels';
 import { COMPONENT_LABELS } from '@/domain/components';
 import {
@@ -155,15 +156,18 @@ export function Worksheet() {
     >
       <Card
         title={`Market range by sublevel — ${componentLabel}`}
-        subtitle={`Market ${rangeView === 'dots' ? 'percentile dots' : 'box-and-whisker'} (5th–95th) with Your Firm median and the target percentile overlaid. Editing the target moves the dashed line and recolours the firm markers live.`}
+        subtitle={
+          rangeView === 'dots'
+            ? 'Market bands (5th–95th, 25th–75th) and median line, with Your Firm medians as dots. Editing the target moves the dashed line live.'
+            : 'Market box-and-whisker (5th–95th) with Your Firm median and the target percentile overlaid. Editing the target moves the dashed line and recolours the firm markers live.'
+        }
         right={<>{derivedTag}<RangeViewToggle /></>}
       >
-        <RangeChart
-          view={rangeView}
-          data={rangeData}
-          unit={table.unit}
-          targetLabel={targetSummary}
-        />
+        {rangeView === 'dots' ? (
+          <SublevelBandChart data={rangeData} unit={table.unit} targetLabel={targetSummary} />
+        ) : (
+          <RangeChart data={rangeData} unit={table.unit} targetLabel={targetSummary} />
+        )}
       </Card>
 
       <Card

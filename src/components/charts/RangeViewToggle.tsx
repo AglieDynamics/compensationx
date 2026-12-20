@@ -1,7 +1,7 @@
 import { Segmented } from '@/components/ui/Segmented';
 import { type RangeView, useAppStore } from '@/store/useAppStore';
 
-/** Switches every market range chart between box-and-whisker and dots (shared, persisted). */
+/** Switches every market range chart between box-and-whisker and dots on percentile bands (shared, persisted). */
 export function RangeViewToggle() {
   const view = useAppStore((s) => s.rangeView);
   const setView = useAppStore((s) => s.setRangeView);
@@ -13,7 +13,7 @@ export function RangeViewToggle() {
       onChange={setView}
       options={[
         { value: 'whisker', label: 'Whisker', title: 'Box-and-whisker view' },
-        { value: 'dots', label: 'Dots', title: 'One dot per percentile' },
+        { value: 'dots', label: 'Dots', title: 'Pay dots on market percentile bands' },
       ]}
     />
   );

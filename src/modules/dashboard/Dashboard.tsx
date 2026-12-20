@@ -15,6 +15,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Table, TableScroll, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { RangeChart, type RangePoint } from '@/components/charts/RangeChart';
 import { RangeViewToggle } from '@/components/charts/RangeViewToggle';
+import { SublevelBandChart } from '@/components/charts/SublevelBandChart';
 import { DistributionBars } from '@/components/charts/DistributionBars';
 import { PercentileTable } from './PercentileTable';
 import { LEVEL_LABELS_SHORT, LEVELS, subLevelLabel, subLevelsOf, type SubLevel } from '@/domain/levels';
@@ -161,8 +162,8 @@ export function Dashboard() {
         title={`Market range by sublevel — ${componentLabel}`}
         subtitle={
           isPulse
-            ? `Market Pulse ${rangeView === 'dots' ? 'dots (25th, median, 75th)' : 'box (25th–75th, median tick)'} with Your Firm overlaid. Target percentile shown only inside P25–P75.`
-            : `Market range (${rangeView === 'dots' ? 'dots at min, 25th, median, 75th and max' : 'min–max whisker, 25th–75th box, median tick'}) with Your Firm and target percentile overlaid.`
+            ? `Market Pulse ${rangeView === 'dots' ? '25th–75th band and median line' : 'box (25th–75th, median tick)'} with Your Firm overlaid. Target percentile shown only inside P25–P75.`
+            : `Market range (${rangeView === 'dots' ? '5th–95th and 25th–75th bands, median line' : 'min–max whisker, 25th–75th box, median tick'}) with Your Firm and target percentile overlaid.`
         }
         right={
           <>
@@ -175,8 +176,10 @@ export function Dashboard() {
           </>
         }
       >
-        {table ? (
-          <RangeChart view={rangeView} data={rangeData} unit={table.unit} targetLabel={formatPercentileLabel(tmp)} />
+        {table && rangeView === 'dots' ? (
+          <SublevelBandChart data={rangeData} unit={table.unit} targetLabel={formatPercentileLabel(tmp)} />
+        ) : table ? (
+          <RangeChart data={rangeData} unit={table.unit} targetLabel={formatPercentileLabel(tmp)} />
         ) : (
           <EmptyState message={isPulse ? `No Market Pulse cells for ${componentLabel} (${period.toLowerCase()}). Pulse cells arrive from the Benchmark Module once a cell reaches 15 verified-or-corroborated individuals.` : `No ${componentLabel} data for ${weighting === 'FIRM' ? 'firm' : 'incumbent'}-weighted ${period.toLowerCase()}. Ingest the source workbook to populate this combination.`} />
         )}

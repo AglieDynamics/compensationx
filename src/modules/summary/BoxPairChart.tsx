@@ -13,7 +13,6 @@ import { CHART } from '@/components/charts/chartTheme';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { formatValue } from '@/lib/format';
 import { PERIOD_YEARS } from '@/domain/components';
-import type { RangeView } from '@/store/useAppStore';
 import type { BoxPairRow } from './summaryModel';
 
 const isNum = (v: number | null | undefined): v is number =>
@@ -22,8 +21,6 @@ const isNum = (v: number | null | undefined): v is number =>
 interface BoxPairChartProps {
   rows: BoxPairRow[];
   unit: Unit;
-  /** Box-and-whisker (default) or one dot per percentile. */
-  view?: RangeView;
 }
 
 const PERIOD_STYLE = {
@@ -31,17 +28,15 @@ const PERIOD_STYLE = {
   actual: { fill: '#EAEDF2', stroke: '#B4BBC8', median: CHART.firm, label: `${PERIOD_YEARS.ACTUAL} actual` },
 } as const;
 
-/** A single horizontal box-and-whisker (positioned SVG) or row of percentile dots. */
+/** A single horizontal box-and-whisker rendered as positioned SVG on [0,1]. */
 function MiniBox({
   box,
   domain,
   variant,
-  view,
 }: {
   box: BoxPairRow['target'];
   domain: [number, number];
   variant: 'target' | 'actual';
-  view: RangeView;
 }) {
   const style = PERIOD_STYLE[variant];
   const [lo, hi] = domain;
@@ -58,29 +53,6 @@ function MiniBox({
 
   if (!whisker && !rect && medianX == null) {
     return <div className="h-7 w-full" aria-hidden />;
-  }
-
-  // HTML dots: the SVG below stretches horizontally, which would distort circles.
-  if (view === 'dots') {
-    const xs = [min, q1, median, q3, max].filter(isNum).map(pos);
-    const left = Math.min(...xs);
-    const dot = (v: number | null, size: number, background: string, border?: string) =>
-      isNum(v) && (
-        <span
-          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{ left: `${pos(v)}%`, width: size, height: size, background, border: border && `1.5px solid ${border}` }}
-        />
-      );
-    return (
-      <div className="relative h-7 w-full" data-range-dots>
-        <span className="absolute top-1/2 h-px" style={{ left: `${left}%`, width: `${Math.max(...xs) - left}%`, background: CHART.bandLight }} />
-        {dot(min, 7, '#ffffff', style.stroke)}
-        {dot(max, 7, '#ffffff', style.stroke)}
-        {dot(q1, 8, style.stroke)}
-        {dot(q3, 8, style.stroke)}
-        {dot(median, 10, style.median)}
-      </div>
-    );
   }
 
   return (
@@ -111,7 +83,7 @@ function MiniBox({
   );
 }
 
-export function BoxPairChart({ rows, unit, view = 'whisker' }: BoxPairChartProps) {
+export function BoxPairChart({ rows, unit }: BoxPairChartProps) {
   const all = rows.flatMap((r) => [
     r.target.min, r.target.q1, r.target.median, r.target.q3, r.target.max,
     r.actual.min, r.actual.q1, r.actual.median, r.actual.q3, r.actual.max,
@@ -140,13 +112,13 @@ export function BoxPairChart({ rows, unit, view = 'whisker' }: BoxPairChartProps
           <div key={r.level} className="grid grid-cols-[5rem_1fr] items-center gap-3">
             <span className="text-xs font-semibold text-ink-soft">{r.label}</span>
             <div className="space-y-1.5">
-              <BoxRow label="Tgt" box={r.target} domain={domain} unit={unit} variant="target" view={view} />
-              <BoxRow label="Act" box={r.actual} domain={domain} unit={unit} variant="actual" view={view} />
+              <BoxRow label="Tgt" box={r.target} domain={domain} unit={unit} variant="target" />
+              <BoxRow label="Act" box={r.actual} domain={domain} unit={unit} variant="actual" />
             </div>
           </div>
         ))}
       </div>
-      <Legend view={view} />
+      <Legend />
     </div>
   );
 }
@@ -157,19 +129,17 @@ function BoxRow({
   domain,
   unit,
   variant,
-  view,
 }: {
   label: string;
   box: BoxPairRow['target'];
   domain: [number, number];
   unit: Unit;
   variant: 'target' | 'actual';
-  view: RangeView;
 }) {
   return (
     <div className="grid grid-cols-[2.2rem_1fr_4.5rem] items-center gap-2">
       <span className="text-[0.62rem] font-semibold uppercase tracking-wide text-muted">{label}</span>
-      <MiniBox box={box} domain={domain} variant={variant} view={view} />
+      <MiniBox box={box} domain={domain} variant={variant} />
       <span className="text-right text-[0.7rem] tabular-nums text-ink-soft">
         {formatValue(box.median, unit)}
       </span>
@@ -186,20 +156,7 @@ function LegendItem({ swatch, children }: { swatch: ReactNode; children: ReactNo
   );
 }
 
-function Legend({ view }: { view: RangeView }) {
-  if (view === 'dots') {
-    const swatch = (size: number, background: string, border?: string) => (
-      <span className="inline-block rounded-full" style={{ width: size, height: size, background, border: border && `1.5px solid ${border}` }} />
-    );
-    return (
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[0.7rem] text-muted">
-        <LegendItem swatch={swatch(10, PERIOD_STYLE.target.median)}>{PERIOD_STYLE.target.label} median</LegendItem>
-        <LegendItem swatch={swatch(10, PERIOD_STYLE.actual.median)}>{PERIOD_STYLE.actual.label} median</LegendItem>
-        <LegendItem swatch={swatch(8, CHART.bandDark)}>25th / 75th</LegendItem>
-        <LegendItem swatch={swatch(7, '#ffffff', CHART.bandDark)}>5th / 95th</LegendItem>
-      </div>
-    );
-  }
+function Legend() {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[0.7rem] text-muted">
       <LegendItem

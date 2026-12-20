@@ -12,7 +12,6 @@ import {
 import type { RagStatus } from '@/lib/benchmark';
 import { formatValue } from '@/lib/format';
 import type { Unit } from '@/domain/components';
-import type { RangeView } from '@/store/useAppStore';
 import { RAG_HEX } from '@/components/ui/RagBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { axisTickFormatter, CHART, paddedDomain } from './chartTheme';
@@ -42,8 +41,6 @@ interface RangeChartProps {
   extremes?: [number, number];
   /** With marketOnly: still plot the firm series under this label (e.g. slotted roles). */
   firmLabel?: string;
-  /** Box-and-whisker (default) or one dot per percentile. */
-  view?: RangeView;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -55,7 +52,7 @@ interface CustomizedLayerProps {
   offset?: { left: number; top: number; width: number; height: number };
 }
 
-export function RangeChart({ data, unit, height = 360, targetLabel = 'target', unitLabel, marketOnly = false, extremes = [5, 95], firmLabel, view = 'whisker' }: RangeChartProps) {
+export function RangeChart({ data, unit, height = 360, targetLabel = 'target', unitLabel, marketOnly = false, extremes = [5, 95], firmLabel }: RangeChartProps) {
   const hasData = data.some(
     (d) => isNum(d.min) || isNum(d.max) || isNum(d.median) || isNum(d.firm) || isNum(d.tmp),
   );
@@ -66,8 +63,6 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target', u
   const allValues = data.flatMap((d) => [d.min, d.q1, d.median, d.q3, d.max, d.firm, d.tmp]);
   const domain = paddedDomain(allValues, { padFraction: 0.1 });
   const rotate = data.length > 8;
-  const dots = view === 'dots';
-  const hasExtremes = data.some((d) => isNum(d.min) || isNum(d.max));
 
   // Draws market box / whisker / median, aligned to Recharts' own x scale.
   const MarketRangeLayer = (props: CustomizedLayerProps): ReactElement => {
@@ -91,20 +86,6 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target', u
           const yQ1 = yOf(d.q1);
           const yQ3 = yOf(d.q3);
           const yMed = yOf(d.median);
-          if (dots) {
-            const ys = [yMin, yQ1, yMed, yQ3, yMax].filter(isNum);
-            if (ys.length === 0) return null;
-            return (
-              <g key={d.name} data-range-dots>
-                <line x1={cx} x2={cx} y1={Math.min(...ys)} y2={Math.max(...ys)} stroke={CHART.bandLight} strokeWidth={1} />
-                {[yMin, yMax].map((y, i) => y != null && (
-                  <circle key={`e${i}`} cx={cx} cy={y} r={3} fill="#ffffff" stroke={CHART.bandDark} strokeWidth={1.5} />
-                ))}
-                {[yQ1, yQ3].map((y, i) => y != null && <circle key={`q${i}`} cx={cx} cy={y} r={4} fill={CHART.bandDark} />)}
-                {yMed != null && <circle cx={cx} cy={yMed} r={5} fill={CHART.navy700} />}
-              </g>
-            );
-          }
           const capW = boxW * 0.32;
           return (
             <g key={d.name}>
@@ -192,18 +173,6 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target', u
                   return <g key={`fd-${index ?? 0}`} />;
                 }
                 const color = payload.rag ? RAG_HEX[payload.rag] : CHART.firm;
-                // A diamond keeps the firm apart from the market percentile dots.
-                if (dots) {
-                  return (
-                    <path
-                      key={`fd-${index ?? 0}`}
-                      d={`M${cx},${cy - 6}L${cx + 6},${cy}L${cx},${cy + 6}L${cx - 6},${cy}Z`}
-                      fill={color}
-                      stroke="#ffffff"
-                      strokeWidth={1.5}
-                    />
-                  );
-                }
                 return (
                   <circle
                     key={`fd-${index ?? 0}`}
@@ -220,33 +189,14 @@ export function RangeChart({ data, unit, height = 360, targetLabel = 'target', u
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <RangeLegend unit={unit} targetLabel={targetLabel} unitLabel={unitLabel} marketOnly={marketOnly} firmLabel={firmLabel} dots={dots} extremes={hasExtremes ? extremes : null} />
+      <RangeLegend unit={unit} targetLabel={targetLabel} unitLabel={unitLabel} marketOnly={marketOnly} firmLabel={firmLabel} />
     </div>
   );
 }
 
-function RangeLegend({ unit, targetLabel, unitLabel, marketOnly, firmLabel, dots, extremes }: { unit: Unit; targetLabel: string; unitLabel?: string; marketOnly?: boolean; firmLabel?: string; dots: boolean; extremes: [number, number] | null }) {
-  const firmMarker = dots ? 'rotate-45' : 'rounded-full';
+function RangeLegend({ unit, targetLabel, unitLabel, marketOnly, firmLabel }: { unit: Unit; targetLabel: string; unitLabel?: string; marketOnly?: boolean; firmLabel?: string }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[0.72rem] text-muted">
-      {dots ? (
-        <>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: CHART.navy700 }} />
-            Market median
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full" style={{ background: CHART.bandDark }} />
-            Market 25th / 75th
-          </span>
-          {extremes && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full border-[1.5px] bg-white" style={{ borderColor: CHART.bandDark }} />
-              Market {extremes[0]}th / {extremes[1]}th
-            </span>
-          )}
-        </>
-      ) : (<>
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block h-3 w-4 rounded-[2px] border" style={{ background: CHART.bandLight, borderColor: CHART.bandDark }} />
         Market 25th–75th
@@ -259,17 +209,16 @@ function RangeLegend({ unit, targetLabel, unitLabel, marketOnly, firmLabel, dots
         <span className="inline-block h-[2px] w-4" style={{ background: CHART.navy700 }} />
         Market median
       </span>
-      </>)}
       {marketOnly && firmLabel && (
         <span className="inline-flex items-center gap-1.5">
-          <span className={`inline-block h-2 w-2 ${firmMarker}`} style={{ background: CHART.firm }} />
+          <span className="inline-block h-2 w-2 rounded-full" style={{ background: CHART.firm }} />
           {firmLabel}
         </span>
       )}
       {!marketOnly && (<>
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block h-[2px] w-4" style={{ background: CHART.firm }} />
-        <span className={`inline-block -ml-3 h-2 w-2 ${firmMarker}`} style={{ background: CHART.firm }} />
+        <span className="inline-block -ml-3 h-2 w-2 rounded-full" style={{ background: CHART.firm }} />
         Your Firm median
       </span>
       <span className="inline-flex items-center gap-1.5">
