@@ -58,6 +58,7 @@ export function SideNav({ open, onClose }: SideNavProps) {
             const prevGroup = i > 0 ? NAV_ITEMS[i - 1]?.group : undefined;
             const showHeader = item.group !== prevGroup;
             const Icon = item.icon;
+            const itemClass = 'group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.82rem] font-medium transition-colors';
             return (
               <div key={item.path}>
                 {showHeader && (
@@ -65,13 +66,19 @@ export function SideNav({ open, onClose }: SideNavProps) {
                     {item.group}
                   </div>
                 )}
+                {item.external ? (
+                  <a href={item.path} onClick={onClose} className={cn(itemClass, 'text-white/70 hover:bg-white/[0.06] hover:text-white')}>
+                    <Icon size={16} strokeWidth={2} className="shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </a>
+                ) : (
                 <NavLink
                   to={item.path}
                   end={item.path === '/app'}
                   onClick={onClose}
                   className={({ isActive }) =>
                     cn(
-                      'group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.82rem] font-medium transition-colors',
+                      itemClass,
                       isActive ? 'bg-navy-500 text-white shadow-sm' : 'text-white/70 hover:bg-white/[0.06] hover:text-white',
                     )
                   }
@@ -79,6 +86,7 @@ export function SideNav({ open, onClose }: SideNavProps) {
                   <Icon size={16} strokeWidth={2} className="shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </NavLink>
+                )}
               </div>
             );
           })}

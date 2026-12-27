@@ -21,6 +21,7 @@ export const zh: SurveyCopy = {
       ecosystem: '生态系统',
     },
     survey: '调研',
+    jobBenchmark: '职位对标',
     openPlatform: '打开平台',
     menu: '菜单',
     backToTop: '返回顶部',

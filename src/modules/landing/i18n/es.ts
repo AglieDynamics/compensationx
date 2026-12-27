@@ -22,6 +22,7 @@ export const es: SurveyCopy = {
       ecosystem: 'Ecosistema',
     },
     survey: 'Encuesta',
+    jobBenchmark: 'Benchmark de puestos',
     openPlatform: 'Abrir la plataforma',
     menu: 'Menú',
     backToTop: 'Volver arriba',

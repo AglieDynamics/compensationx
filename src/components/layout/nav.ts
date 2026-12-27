@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   Table2,
   Tags,
+  Target,
   TrendingUp,
   Users,
   Waypoints,
@@ -34,6 +35,8 @@ export interface NavItem {
   short: string;
   icon: LucideIcon;
   group: NavGroup;
+  /** Served outside this app (full page load), e.g. the proxied Benchmark Module. */
+  external?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -48,6 +51,7 @@ export const NAV_ITEMS: NavItem[] = [
 
   // --- Benchmarking (v1) ---
   { path: '/market', label: 'CryptoPayScale Market', short: 'CPS Market', icon: DollarSign, group: 'Benchmarking' },
+  { path: '/jobbenchmark/', label: 'Job Benchmark', short: 'Job Benchmark', icon: Target, group: 'Benchmarking', external: true },
   { path: '/dashboard', label: 'Summary Dashboard', short: 'Dashboard', icon: LayoutDashboard, group: 'Benchmarking' },
   { path: '/worksheet', label: 'Benchmark Worksheet', short: 'Worksheet', icon: Table2, group: 'Benchmarking' },
   { path: '/summary', label: 'Executive Summary', short: 'Summary', icon: LineChart, group: 'Benchmarking' },

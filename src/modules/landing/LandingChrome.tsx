@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ENGLISH_CHROME_COPY, LANDING_SECTION_IDS, type ChromeCopy } from './chromeCopy';
-import { AGILE_DYNAMICS_URL, PLATFORM_PATH, SURVEY_PATH } from './links';
+import { AGILE_DYNAMICS_URL, JOB_BENCHMARK_PATH, PLATFORM_PATH, SURVEY_PATH } from './links';
 
 /** Which public page is rendering the chrome; decides whether section links stay in-page. */
 export type LandingPageId = 'home' | 'survey';
@@ -72,6 +72,9 @@ export function LandingNav({
           >
             {copy.survey}
           </Link>
+          <a href={JOB_BENCHMARK_PATH} onClick={closeMenu}>
+            {copy.jobBenchmark}
+          </a>
           {extra}
           <Link className="nav-cta" to={PLATFORM_PATH} onClick={closeMenu}>
             {copy.openPlatform}

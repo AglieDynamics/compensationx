@@ -6,6 +6,8 @@ export type LandingSectionId = (typeof LANDING_SECTION_IDS)[number];
 export interface ChromeCopy {
   sections: Record<LandingSectionId, string>;
   survey: string;
+  /** Link to the Benchmark Module (job slotting and benchmarking) at /jobbenchmark/. */
+  jobBenchmark: string;
   openPlatform: string;
   /** Accessible name of the mobile menu toggle. */
   menu: string;
@@ -24,6 +26,7 @@ export const ENGLISH_CHROME_COPY: ChromeCopy = {
     ecosystem: 'Ecosystem',
   },
   survey: 'Survey',
+  jobBenchmark: 'Job Benchmark',
   openPlatform: 'Open the platform',
   menu: 'Menu',
   backToTop: 'Back to top',

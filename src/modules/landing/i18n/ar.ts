@@ -22,6 +22,7 @@ export const ar: SurveyCopy = {
       ecosystem: 'المنظومة',
     },
     survey: 'المسح',
+    jobBenchmark: 'مقارنة الوظائف',
     openPlatform: 'افتح المنصة',
     menu: 'القائمة',
     backToTop: 'العودة إلى الأعلى',
