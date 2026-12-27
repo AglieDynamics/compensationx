@@ -3,11 +3,16 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/jobbenchmark", "destination": "/jobbenchmark/", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/survey", "destination": "/survey.html" },
     { "source": "/survey/es", "destination": "/survey-es.html" },
     { "source": "/survey/zh", "destination": "/survey-zh.html" },
     { "source": "/survey/ar", "destination": "/survey-ar.html" },
+    { "source": "/jobbenchmark/", "destination": "https://benchmark-g6q0.onrender.com/app/" },
+    { "source": "/jobbenchmark/:path*", "destination": "https://benchmark-g6q0.onrender.com/app/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
